@@ -123,9 +123,17 @@ describe("contribution graph", () => {
   });
 
   test("days missing from the current week are cut out of the shimmer", () => {
-    const partial = { ...gh, weeks: [...gh.weeks.slice(0, -1), gh.weeks.at(-1)!.slice(0, 3)] };
-    const mask = /<mask[^>]*>(.*?)<\/mask>/.exec(contributions(partial, themes.dark))![1]!;
-    expect(mask.match(/fill="#000"/g)?.length).toBeGreaterThanOrEqual(4);
+    const sunday = new Date(Date.UTC(2026, 10, 29)); // a Sunday
+    const week = (start: Date, n: number) =>
+      Array.from({ length: n }, (_, i) => ({ date: new Date(start.getTime() + i * 86_400_000).toISOString().slice(0, 10), count: 1, level: 1 }));
+    const prev = new Date(sunday.getTime() - 7 * 86_400_000);
+    const year = { ...gh, weeks: [week(prev, 7), week(sunday, 3)] }; // the last week runs Sun–Tue
+    const mask = /<mask[^>]*>(.*?)<\/mask>/.exec(contributions(year, themes.dark))![1]!;
+    const cuts = [...mask.matchAll(/<rect x="([\d.]+)" y="([\d.]+)"[^>]*fill="#000"/g)];
+    expect(cuts.length).toBe(4); // Wed–Sat of the last week
+    const xs = new Set(cuts.map((c) => Number(c[1])));
+    expect(xs.size).toBe(1);
+    expect(Number(cuts[0]![2])).toBeGreaterThan(Number(/<mask[^>]*y="([\d.]+)"/.exec(contributions(year, themes.dark))![1]) + 2 * 14);
   });
 
   test("an empty year renders without NaN", () => {

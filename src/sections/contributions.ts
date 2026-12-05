@@ -59,8 +59,9 @@ export function contributions(gh: GithubData, t: Theme): string {
   // A green glow rather than white, so the sweep brightens the greens instead of washing them out.
   const [shineColor, shine] = t.mode === "dark" ? ["#7ee787", 0.5] : ["#2da44e", 0.38];
   const defs =
-    `<pattern id="cell" patternUnits="userSpaceOnUse" x="${LEFT}" y="${GRID_TOP}" width="${r(PITCH)}" height="${r(PITCH)}">` +
-    `<rect width="${r(CELL)}" height="${r(CELL)}" rx="2.5" fill="#fff"/></pattern>` +
+    // Unrounded pitch: a rounded tile would drift about 1px off the cells by the last column.
+    `<pattern id="cell" patternUnits="userSpaceOnUse" x="${LEFT}" y="${GRID_TOP}" width="${PITCH.toFixed(4)}" height="${PITCH.toFixed(4)}">` +
+    `<rect width="${CELL.toFixed(4)}" height="${CELL.toFixed(4)}" rx="2.5" fill="#fff"/></pattern>` +
     `<mask id="cells" maskUnits="userSpaceOnUse" x="${LEFT}" y="${GRID_TOP}" width="${r(gridW)}" height="${r(gridH)}">` +
     `<rect x="${LEFT}" y="${GRID_TOP}" width="${r(gridW)}" height="${r(gridH)}" fill="url(#cell)"/>${missing.join("")}</mask>` +
     `<linearGradient id="shine" x1="0" y1="0" x2="1" y2=".35">` +

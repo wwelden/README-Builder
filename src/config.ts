@@ -38,6 +38,11 @@ export const ProjectSchema = z
       .max(4)
       .optional()
       .describe("First link is where the card points. Defaults to homepage (Live) and repo (Repo, if public)."),
+    details: z
+      .string()
+      .max(1500)
+      .optional()
+      .describe("Markdown for the collapsible drawer under a featured card: highlights, what's next."),
   })
   .strict()
   .refine((p) => p.repo || p.name, { message: "needs a repo or a name" });
@@ -68,7 +73,13 @@ export const ConfigSchema = z
     categories: z.array(z.object({ id: z.string().min(1), name: z.string().min(1).max(32) })).min(1),
     projects: z.array(ProjectSchema).min(1),
     skills: z
-      .array(z.object({ group: z.string().min(1).max(24), items: z.array(z.string().min(1).max(24)), colored: z.boolean().optional() }))
+      .array(
+        z.object({
+          group: z.string().min(1).max(24),
+          items: z.array(z.union([z.string().min(1).max(24), z.object({ name: z.string().min(1).max(24), url })])),
+          colored: z.boolean().optional().describe("Language group: dots in language colours, links filter your repos."),
+        }),
+      )
       .default([]),
     sections: z
       .object({

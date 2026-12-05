@@ -3,90 +3,165 @@ import { dirname, join, relative } from "node:path";
 import { loadConfig } from "./config";
 import { loadGithub } from "./github";
 import { resolveProfile } from "./resolve";
-import { renderPreview, renderReadme, type Block } from "./readme";
+import { linkLine, renderPreview, renderReadme, type Block } from "./readme";
 import { card } from "./sections/card";
 import { galaxy } from "./sections/galaxy";
 import { hero } from "./sections/hero";
-import { more } from "./sections/more";
+import { moreCell } from "./sections/more";
+import { pill, rowLabel } from "./sections/pill";
 import { rule } from "./sections/rule";
 import { sky } from "./sections/sky";
-import { stack } from "./sections/stack";
-import { themes, type Theme } from "./theme";
-import type { GithubData, Profile } from "./types";
+import { shortDate } from "./stats";
+import { esc, textWidth } from "./svg";
+import { langColor, themes, type Theme } from "./theme";
+import type { GithubData, Profile, Project } from "./types";
 
-interface Section {
-  block: Block;
+/** One SVG asset, rendered once per theme. */
+export interface Asset {
+  name: string;
   render: (t: Theme) => string;
 }
 
-export function slug(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export interface Plan {
+  assets: Asset[];
+  blocks: Block[];
 }
 
-/** The README, top to bottom. Reorder or drop entries here to change the layout. */
-export function plan(p: Profile, gh: GithubData | null): Section[] {
+export function slug(s: string): string {
+  return (
+    s
+      .toLowerCase()
+      .replace(/\+/g, "plus")
+      .replace(/#/g, "sharp")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "x"
+  );
+}
+
+function formatDate(iso: string): string {
+  return `${shortDate(iso.slice(0, 10))}, ${iso.slice(0, 4)}`;
+}
+
+/** Markdown for the drawer under a featured card. */
+export function detailsBody(p: Project): string {
+  const facts = [
+    `**Stack:** ${p.stack.map(esc).join(", ")}`,
+    p.links.length ? `**Links:** ${linkLine(p.links)}` : "",
+    p.pushedAt ? `**Last push:** ${formatDate(p.pushedAt)}${p.stars ? ` · ★ ${p.stars}` : ""}` : "",
+  ].filter(Boolean);
+  return [p.details?.trim() ?? "", facts.join("<br/>\n")].filter(Boolean).join("\n\n");
+}
+
+/**
+ * The README, top to bottom. Every project, skill and section image links somewhere: a README
+ * image can carry only one link, so anything individually clickable is its own image.
+ */
+export function plan(p: Profile, gh: GithubData | null): Plan {
   const featured = p.projects.filter((x) => x.tier === "featured");
   const extra = p.projects.filter((x) => x.tier === "more");
-  const sections: Section[] = [];
+  const assets: Asset[] = [];
+  const blocks: Block[] = [];
+  const used = new Set<string>();
+  /** Register an asset under a unique name (two names that slug the same get -2, -3...). */
+  const add = (base: string, render: Asset["render"]) => {
+    let name = base;
+    for (let i = 2; used.has(name); i++) name = `${base}-${i}`;
+    used.add(name);
+    assets.push({ name, render });
+    return name;
+  };
   let n = 0;
   const heading = (title: string, note?: string) => {
-    n++;
-    const num = n;
-    sections.push({ block: { name: `rule-${num}`, alt: title, spaced: true }, render: (t) => rule(num, title, t, note) });
+    const num = ++n;
+    const name = add(`rule-${num}`, (t) => rule(num, title, t, note));
+    blocks.push({ kind: "image", img: { name, alt: title, width: "100%" }, spaced: true });
   };
 
-  sections.push({
-    block: { name: "hero", alt: `${p.name}: ${p.headline}`, links: p.links },
-    render: (t) => hero(p, gh, t),
+  blocks.push({
+    kind: "image",
+    img: { name: add("hero", (t) => hero(p, gh, t)), alt: `${p.name}: ${p.headline}`, href: p.links[0]?.url, width: "100%" },
+    links: p.links,
   });
 
   heading(p.sections.galaxy, `${p.projects.length} objects`);
-  sections.push({
-    block: { name: "galaxy", alt: `Project galaxy: ${p.projects.map((x) => x.name).join(", ")}` },
-    render: (t) => galaxy(p, t),
+  blocks.push({
+    kind: "image",
+    img: { name: add("galaxy", (t) => galaxy(p, t)), alt: `Project galaxy: ${p.projects.map((x) => x.name).join(", ")}`, width: "100%" },
+  });
+  // Star catalog: one linked pill per project, in constellation order.
+  const ordered = p.categories.flatMap((c) => p.projects.filter((x) => x.category === c.id));
+  blocks.push({
+    kind: "row",
+    align: "center",
+    imgs: ordered.map((proj) => ({
+      name: add(`star-${slug(proj.name)}`, (t) =>
+        pill(proj.name, t, { dot: langColor(proj.lang, t), bright: proj.tier === "featured", arrow: true }),
+      ),
+      alt: `${proj.name}: ${proj.summary}`,
+      href: proj.links[0]?.url,
+    })),
   });
 
   heading(p.sections.featured, `${featured.length} projects`);
   featured.forEach((proj, i) => {
     const cat = p.categories.find((c) => c.id === proj.category);
-    sections.push({
-      block: {
-        name: `project-${slug(proj.name)}`,
+    blocks.push({
+      kind: "image",
+      img: {
+        name: add(`project-${slug(proj.name)}`, (t) => card(proj, i, cat, t)),
         alt: `${proj.name}: ${proj.description ?? proj.summary}`,
         href: proj.links[0]?.url,
-        links: proj.links,
+        width: "100%",
       },
-      render: (t) => card(proj, i, cat, t),
     });
+    blocks.push({ kind: "details", summary: `More about ${proj.name}`, body: detailsBody(proj) });
   });
 
   if (extra.length) {
     heading(p.sections.more);
-    sections.push({
-      block: {
-        name: "more",
-        alt: extra.map((x) => `${x.name}: ${x.summary}`).join(" "),
-        links: extra.flatMap((x) => (x.links[0] ? [{ label: x.name, url: x.links[0].url }] : [])),
-      },
-      render: (t) => more(extra, t),
+    blocks.push({
+      kind: "row",
+      imgs: extra.map((proj) => ({
+        name: add(`more-${slug(proj.name)}`, (t) => moreCell(proj, t)),
+        alt: `${proj.name}: ${proj.summary}`,
+        href: proj.links[0]?.url,
+        width: "49.5%",
+      })),
     });
   }
 
   if (gh) {
     heading(p.sections.sky);
-    sections.push({
-      block: { name: "sky", alt: `${gh.totalContributions} contributions in the last year` },
-      render: (t) => sky(gh, t),
+    blocks.push({
+      kind: "image",
+      img: {
+        name: add("sky", (t) => sky(gh, t)),
+        alt: `${gh.totalContributions} contributions in the last year`,
+        href: `https://github.com/${p.login}?tab=repositories&sort=updated`,
+        width: "100%",
+      },
     });
   }
 
-  heading(p.sections.skills);
-  sections.push({
-    block: { name: "stack", alt: p.skills.map((g) => `${g.group}: ${g.items.join(", ")}`).join(". ") },
-    render: (t) => stack(p, t),
-  });
+  if (p.skills.length) {
+    heading(p.sections.skills);
+    const labelW = Math.max(...p.skills.map((g) => textWidth(g.group.toUpperCase(), 10.5, true))) + 24;
+    for (const g of p.skills) {
+      blocks.push({
+        kind: "row",
+        imgs: [
+          { name: add(`skills-${slug(g.group)}`, (t) => rowLabel(g.group, t, labelW)), alt: g.group },
+          ...g.items.map((item) => ({
+            name: add(`skill-${slug(item.name)}`, (t) => pill(item.name, t, { dot: g.colored ? langColor(item.name, t) : undefined })),
+            alt: item.name,
+            href: item.url,
+          })),
+        ],
+      });
+    }
+  }
 
-  return sections;
+  return { assets, blocks };
 }
 
 export function hash(content: string): string {
@@ -121,19 +196,18 @@ export async function build(o: BuildOpts): Promise<{ warnings: string[]; files: 
   await rm(assets, { recursive: true, force: true });
   await mkdir(assets, { recursive: true });
 
-  const sections = plan(profile, gh.data);
+  const { assets: list, blocks } = plan(profile, gh.data);
   const versions: Record<string, string> = {};
-  for (const s of sections) {
+  for (const a of list) {
     for (const mode of ["dark", "light"] as const) {
-      const file = `${s.block.name}-${mode}.svg`;
-      const svg = s.render(themes[mode]);
+      const file = `${a.name}-${mode}.svg`;
+      const svg = a.render(themes[mode]);
       versions[file] = hash(svg);
       await Bun.write(join(assets, file), svg);
     }
   }
 
   const assetBase = o.assetBase ?? `https://raw.githubusercontent.com/${cfg.login}/${cfg.login}/main/assets/`;
-  const blocks = sections.map((s) => s.block);
   const footer = `Generated by <a href="https://github.com/wwelden/README-Builder">README-Builder</a> from <a href="profile.yaml">profile.yaml</a>`;
   const files = [join(o.outDir, "README.md")];
   await Bun.write(files[0]!, renderReadme(blocks, { assetBase, versions, footer }));

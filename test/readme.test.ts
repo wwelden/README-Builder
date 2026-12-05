@@ -8,14 +8,17 @@ import { renderReadme } from "../src/readme";
 describe("renderReadme", () => {
   const md = renderReadme(
     [
-      { name: "hero", alt: `Me "quoted" <b>`, links: [{ label: "A & B", url: "https://x.dev/?a=1&b=2" }] },
-      { name: "card", alt: "Card", href: "https://example.com" },
+      { kind: "image", img: { name: "hero", alt: `Me "quoted" <b>`, width: "100%" }, links: [{ label: "A & B", url: "https://x.dev/?a=1&b=2" }] },
+      { kind: "image", img: { name: "card", alt: "Card", href: "https://example.com" } },
+      { kind: "row", imgs: [{ name: "p1", alt: "One", href: "https://1" }, { name: "p2", alt: "Two" }] },
+      { kind: "details", summary: "More about <Thing>", body: "**Stack:** Go" },
     ],
     { assetBase: "https://raw.example/assets/", versions: { "hero-dark.svg": "abc123" }, footer: "foot" },
   );
 
   test("uses a picture with light and dark sources", () => {
     expect(md).toContain(`<source media="(prefers-color-scheme: light)" srcset="https://raw.example/assets/hero-light.svg" />`);
+    expect(md).toContain(`width="100%"`);
     expect(md).toContain(`src="https://raw.example/assets/hero-dark.svg?v=abc123"`);
   });
   test("escapes alt text and link text and URLs", () => {
@@ -24,6 +27,15 @@ describe("renderReadme", () => {
   });
   test("wraps linked images in an anchor", () => {
     expect(md).toContain(`<a href="https://example.com"><picture>`);
+  });
+  test("rows link each image separately; unlinked images stay bare", () => {
+    expect(md).toContain(`<a href="https://1"><picture>`);
+    expect(md).toMatch(/<p align="left">[\s\S]*p2-dark\.svg[\s\S]*<\/p>/);
+    expect(md).not.toContain(`<a href="undefined"`);
+  });
+  test("details summaries are escaped and the body is left as Markdown", () => {
+    expect(md).toContain("<details><summary>More about &lt;Thing&gt;</summary>");
+    expect(md).toContain("**Stack:** Go");
   });
 });
 

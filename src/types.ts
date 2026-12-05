@@ -26,6 +26,15 @@ export interface Project {
   links: Link[];
   /** "featured" gets a full card, "more" goes in the compact grid. Both appear in the galaxy. */
   tier: "featured" | "more";
+  /** Markdown for the drawer under a featured card. */
+  details?: string;
+  pushedAt?: string | null;
+  stars?: number;
+}
+
+export interface Skill {
+  name: string;
+  url: string;
 }
 
 export interface ContributionDay {
@@ -81,7 +90,7 @@ export interface Profile {
   stats: Stat[];
   categories: Category[];
   projects: Project[];
-  skills: { group: string; items: string[]; colored?: boolean }[];
+  skills: { group: string; items: Skill[]; colored?: boolean }[];
   /** Section titles, in README order. */
   sections: {
     galaxy: string;

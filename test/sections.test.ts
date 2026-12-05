@@ -49,12 +49,12 @@ describe("user text is escaped in every section", () => {
     status: hostile,
     meta: [hostile],
     projects: profile.projects.map((p) => ({ ...p, name: hostile, summary: hostile, description: hostile, stack: [hostile] })),
-    skills: [{ group: hostile, items: [hostile] }],
+    skills: [{ group: hostile, items: [{ name: hostile, url: "https://x.dev/?a=<b>" }] }],
     categories: profile.categories.map((c) => ({ ...c, name: hostile })),
   };
   for (const mode of ["dark", "light"] as const) {
     test(`${mode}: no raw markup leaks`, () => {
-      for (const s of plan(evil, gh)) {
+      for (const s of plan(evil, gh).assets) {
         const svg = s.render(themes[mode]);
         expect(svg).not.toContain("<script>");
         expect(wellFormed(svg)).toBe(true);
@@ -64,13 +64,13 @@ describe("user text is escaped in every section", () => {
 });
 
 test("the real profile renders well-formed SVG in both modes", () => {
-  for (const s of plan(profile, gh)) {
+  for (const s of plan(profile, gh).assets) {
     for (const mode of ["dark", "light"] as const) expect(wellFormed(s.render(themes[mode]))).toBe(true);
   }
 });
 
 test("without GitHub data the sky section is dropped and the live stat hidden", () => {
-  const names = plan(profile, null).map((s) => s.block.name);
+  const names = plan(profile, null).assets.map((s) => s.name);
   expect(names).not.toContain("sky");
   expect(hero(profile, null, themes.dark)).not.toContain("contributions this year".toUpperCase());
   expect(hero(profile, gh, themes.dark)).toContain("1,234");
@@ -83,7 +83,7 @@ test("hero falls back to initials when the avatar can't be fetched", () => {
 });
 
 test("asset names are unique", () => {
-  const names = plan(profile, gh).map((s) => s.block.name);
+  const names = plan(profile, gh).assets.map((s) => s.name);
   expect(new Set(names).size).toBe(names.length);
 });
 
@@ -128,5 +128,41 @@ describe("galaxy layout", () => {
       const names = profile.projects.filter((p) => p.category === c.id).map((p) => p.name);
       for (const name of names) expect(textWidth(name, 12.5)).toBeLessThanOrEqual(labelRoom(names.length));
     }
+  });
+});
+
+describe("clickable layout", () => {
+  const { assets, blocks } = plan(profile, gh);
+
+  test("languages that slug alike get distinct assets", () => {
+    const names = assets.map((a) => a.name);
+    expect(names).toContain("skill-c");
+    expect(names).toContain("skill-csharp");
+    expect(names).toContain("skill-cplusplus");
+  });
+
+  test("a skill listed twice still gets two assets, not a silent drop", () => {
+    const p: Profile = { ...profile, skills: [{ group: "A", items: [{ name: "Go", url: "u" }] }, { group: "B", items: [{ name: "Go", url: "u" }] }] };
+    const names = plan(p, gh).assets.map((a) => a.name);
+    expect(names).toContain("skill-go");
+    expect(names).toContain("skill-go-2");
+  });
+
+  test("every project is reachable: a catalog pill links to it", () => {
+    const pills = blocks.flatMap((b) => (b.kind === "row" ? b.imgs : [])).filter((i) => i.name.startsWith("star-"));
+    expect(pills.length).toBe(profile.projects.length);
+    for (const i of pills) expect(i.href).toBeTruthy();
+  });
+
+  test("each featured card has a drawer with its links", () => {
+    const drawers = blocks.filter((b) => b.kind === "details");
+    expect(drawers.length).toBe(profile.projects.filter((p) => p.tier === "featured").length);
+    for (const d of drawers) if (d.kind === "details") expect(d.body).toContain("<a href=");
+  });
+
+  test("every asset referenced by a block is rendered", () => {
+    const rendered = new Set(assets.map((a) => a.name));
+    const referenced = blocks.flatMap((b) => (b.kind === "image" ? [b.img] : b.kind === "row" ? b.imgs : []));
+    for (const i of referenced) expect(rendered.has(i.name)).toBe(true);
   });
 });

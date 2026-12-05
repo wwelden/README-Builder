@@ -1,7 +1,7 @@
 import { esc } from "./svg";
 import type { Link } from "./types";
 
-/** One SVG asset in the README, with dark and light files `<name>-dark.svg` / `<name>-light.svg`. */
+/** One SVG asset in the README, with dark and light files named by `assetFile` (`<name>-<mode>.<hash>.svg`). */
 export interface Img {
   name: string;
   alt: string;
@@ -72,7 +72,7 @@ export function renderReadme(blocks: Block[], o: ReadmeOpts): string {
 }
 
 /** A GitHub-ish page showing the README in dark and light side by side, using local assets. */
-export function renderPreview(blocks: Block[], footer: string, versions: Record<string, string> = {}): string {
+export function renderPreview(blocks: Block[], footer: string, versions: Record<string, string>): string {
   const img = (i: Img, mode: "dark" | "light") => {
     const tag = `<img src="assets/${esc(assetFile(i.name, mode, versions))}" alt="${esc(i.alt)}"${i.width ? ` style="width:${esc(i.width)}"` : ""}>`;
     return i.href ? `<a href="${esc(i.href)}">${tag}</a>` : tag;

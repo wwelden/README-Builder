@@ -88,11 +88,7 @@ describe("GitHub data", () => {
 });
 
 describe("build output", () => {
-  test("every image the README references exists under its hashed name, with no leftovers", async () => {
-    const out = await mkdtemp(join(tmpdir(), "readme-build-"));
-    // A stale asset from an earlier build must be cleared, not left to pile up.
-    await mkdir(join(out, "assets"), { recursive: true });
-    await writeFile(join(out, "assets", "hero-dark.0000000.svg"), "<svg/>");
+  const built = async (out: string) => {
     await build({
       configPath: "examples/wwelden/profile.yaml",
       cachePath: "examples/wwelden/data/github.json",
@@ -102,14 +98,45 @@ describe("build output", () => {
       log: () => {},
     });
     const md = await Bun.file(join(out, "README.md")).text();
-    const referenced = [...md.matchAll(/(?:src|srcset)="assets\/([^"]+)"/g)].map((m) => m[1]!);
-    const files = new Set(await readdir(join(out, "assets")));
-    expect(referenced.length).toBeGreaterThan(10);
-    for (const f of referenced) {
-      expect(f).toMatch(/-(dark|light)\.[0-9a-f]{8}\.svg$/);
-      expect(files.has(f)).toBe(true);
+    return { md, referenced: [...md.matchAll(/(?:src|srcset)="assets\/([^"]+)"/g)].map((m) => m[1]!) };
+  };
+
+  test("every image the README references exists under its hashed name", async () => {
+    const out = await mkdtemp(join(tmpdir(), "readme-build-"));
+    try {
+      const { referenced } = await built(out);
+      const files = new Set(await readdir(join(out, "assets")));
+      expect(referenced.length).toBeGreaterThan(10);
+      for (const f of referenced) {
+        expect(f).toMatch(/-(dark|light)\.[0-9a-f]{8}\.svg$/);
+        expect(files.has(f)).toBe(true);
+      }
+      expect(files.size).toBe(new Set(referenced).size);
+    } finally {
+      await rm(out, { recursive: true, force: true });
     }
-    expect(files.size).toBe(new Set(referenced).size);
-    await rm(out, { recursive: true, force: true });
+  });
+
+  test("the previous README's images survive one rebuild; older ones are cleared", async () => {
+    const out = await mkdtemp(join(tmpdir(), "readme-build-"));
+    try {
+      await mkdir(join(out, "assets"), { recursive: true });
+      // An image from two builds ago, and a README one build ago pointing at its own image.
+      await writeFile(join(out, "assets", "hero-dark.00000000.svg"), "<svg/>");
+      await writeFile(join(out, "assets", "hero-dark.11111111.svg"), "<svg/>");
+      await writeFile(join(out, "assets", "hero-light.svg"), "<svg/>");
+      // Absolute URLs and the older ?v= form both count as references.
+      await writeFile(
+        join(out, "README.md"),
+        `<img src="https://raw.example/assets/hero-dark.11111111.svg"><source srcset="https://raw.example/assets/hero-light.svg?v=abc">`,
+      );
+      await built(out);
+      const files = new Set(await readdir(join(out, "assets")));
+      expect(files.has("hero-dark.11111111.svg")).toBe(true);
+      expect(files.has("hero-light.svg")).toBe(true);
+      expect(files.has("hero-dark.00000000.svg")).toBe(false);
+    } finally {
+      await rm(out, { recursive: true, force: true });
+    }
   });
 });

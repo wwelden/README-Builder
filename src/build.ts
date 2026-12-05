@@ -3,7 +3,7 @@ import { dirname, join, relative } from "node:path";
 import { loadConfig } from "./config";
 import { loadGithub } from "./github";
 import { resolveProfile } from "./resolve";
-import { linkLine, renderPreview, renderReadme, type Block } from "./readme";
+import { assetFile, linkLine, renderPreview, renderReadme, type Block } from "./readme";
 import { button } from "./sections/button";
 import { contributions } from "./sections/contributions";
 import { galaxy } from "./sections/galaxy";
@@ -229,10 +229,10 @@ export async function build(o: BuildOpts): Promise<{ warnings: string[]; files: 
   const versions: Record<string, string> = {};
   for (const a of list) {
     for (const mode of ["dark", "light"] as const) {
-      const file = `${a.name}-${mode}.svg`;
       const svg = a.render(themes[mode]);
-      versions[file] = hash(svg);
-      await Bun.write(join(assets, file), svg);
+      versions[`${a.name}-${mode}.svg`] = hash(svg);
+      // The assets folder was emptied above, so stale hashed files never pile up.
+      await Bun.write(join(assets, assetFile(a.name, mode, versions)), svg);
     }
   }
 
@@ -242,7 +242,7 @@ export async function build(o: BuildOpts): Promise<{ warnings: string[]; files: 
   await Bun.write(files[0]!, renderReadme(blocks, { assetBase, versions, footer }));
   if (o.preview) {
     files.push(join(o.outDir, "preview.html"));
-    await Bun.write(files[1]!, renderPreview(blocks, footer));
+    await Bun.write(files[1]!, renderPreview(blocks, footer, versions));
   }
   log(`Wrote ${files.map((f) => relative(process.cwd(), f)).join(", ")} and ${Object.keys(versions).length} SVGs`);
   return { warnings: allWarnings, files };

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { build } from "../src/build";
 import { loadGithub, parseCalendar } from "../src/github";
 import { renderReadme } from "../src/readme";
 
@@ -19,7 +20,9 @@ describe("renderReadme", () => {
   test("uses a picture with light and dark sources", () => {
     expect(md).toContain(`<source media="(prefers-color-scheme: light)" srcset="https://raw.example/assets/hero-light.svg" />`);
     expect(md).toContain(`width="100%"`);
-    expect(md).toContain(`src="https://raw.example/assets/hero-dark.svg?v=abc123"`);
+    // Hashed assets get a new path per version: raw.githubusercontent.com ignores query strings.
+    expect(md).toContain(`src="https://raw.example/assets/hero-dark.abc123.svg"`);
+    expect(md).not.toContain("?v=");
   });
   test("escapes alt text and link text and URLs", () => {
     expect(md).toContain(`alt="Me &quot;quoted&quot; &lt;b&gt;"`);
@@ -81,5 +84,32 @@ describe("GitHub data", () => {
     const cachePath = join(dir, "github.json");
     await Bun.write(cachePath, "{not json");
     expect((await loadGithub("wwelden", { offline: true, cachePath })).data).toBeNull();
+  });
+});
+
+describe("build output", () => {
+  test("every image the README references exists under its hashed name, with no leftovers", async () => {
+    const out = await mkdtemp(join(tmpdir(), "readme-build-"));
+    // A stale asset from an earlier build must be cleared, not left to pile up.
+    await mkdir(join(out, "assets"), { recursive: true });
+    await writeFile(join(out, "assets", "hero-dark.0000000.svg"), "<svg/>");
+    await build({
+      configPath: "examples/wwelden/profile.yaml",
+      cachePath: "examples/wwelden/data/github.json",
+      outDir: out,
+      offline: true,
+      assetBase: "assets/",
+      log: () => {},
+    });
+    const md = await Bun.file(join(out, "README.md")).text();
+    const referenced = [...md.matchAll(/(?:src|srcset)="assets\/([^"]+)"/g)].map((m) => m[1]!);
+    const files = new Set(await readdir(join(out, "assets")));
+    expect(referenced.length).toBeGreaterThan(10);
+    for (const f of referenced) {
+      expect(f).toMatch(/-(dark|light)\.[0-9a-f]{8}\.svg$/);
+      expect(files.has(f)).toBe(true);
+    }
+    expect(files.size).toBe(new Set(referenced).size);
+    await rm(out, { recursive: true, force: true });
   });
 });

@@ -13,8 +13,10 @@ an Action there rebuilds it with this engine.
 ```sh
 bun install
 bun src/cli.ts build  --config path/to/profile.yaml --out path/to/profile-repo
-bun src/cli.ts check  --config path/to/profile.yaml   # validate and show resolved projects
-bun src/cli.ts schema                                  # JSON Schema for the profile file
+bun src/cli.ts check     --config path/to/profile.yaml   # validate and show resolved projects
+bun src/cli.ts activity  --config path/to/profile.yaml   # recent repos vs. the profile (for the agent)
+bun src/cli.ts guestbook --config path/to/profile.yaml   # turn open "✦ star" issues into visitors
+bun src/cli.ts schema                                     # JSON Schema for the profile file
 ```
 
 | Flag | Meaning |
@@ -60,17 +62,28 @@ explicit `name`, `lang`, `summary` and `links`.
 
 ## Sections
 
-| Asset | What it shows |
-| --- | --- |
-| `hero` | Name, headline, status, avatar with orbit, stats |
-| `galaxy` | Every project as a star, coloured by language, in constellations by category |
-| `project-*` | One card per featured project, linked to its first link |
-| `more` | Two-column grid of smaller projects |
-| `sky` | The last year of contributions as a night sky, with streaks |
-| `stack` | Skills, grouped |
-| `rule-*` | Numbered section headings |
+A README image can carry only one link, so anything that should be clickable on its own is its
+own image.
+
+| Asset | What it shows | Links to |
+| --- | --- | --- |
+| `hero` | Name, headline, status, avatar with orbit, stats | First profile link |
+| `galaxy` + `star-*` | Every project as a star in constellations by category, plus a row of pills | Each pill: its project |
+| `project-*` | One card per featured project, with a `<details>` drawer (notes, stack, links, last push) | The project's first link |
+| `more-*` | Two-per-row tiles for smaller projects | Each project |
+| `sky` | The last year of contributions as a night sky, with streaks | Your repos, recently updated first |
+| `guestbook` | Visitors who left a star, as an avatar constellation | A prefilled "✦ star" issue |
+| `skill-*` | One pill per skill | Your repos in that language, or a search of them |
+| `rule-*` | Numbered section headings | |
 
 Section order lives in `plan()` in [`src/build.ts`](src/build.ts).
+
+## Guestbook
+
+With `guestbook:` in the profile, the README invites visitors to open a prefilled issue titled
+"✦ star". `readme-builder guestbook` (run by a workflow on `issues: opened`) sweeps every open
+signing issue, records the author's login in `data/visitors.json`, thanks them and closes the
+issue. It shows logins and avatars only, never issue text, and skips bots and the owner.
 
 ## GitHub data
 

@@ -4,13 +4,13 @@ import { loadConfig } from "./config";
 import { loadGithub } from "./github";
 import { resolveProfile } from "./resolve";
 import { linkLine, renderPreview, renderReadme, type Block } from "./readme";
-import { card } from "./sections/card";
+import { button } from "./sections/button";
+import { contributions } from "./sections/contributions";
 import { galaxy } from "./sections/galaxy";
 import { hero } from "./sections/hero";
-import { moreCell } from "./sections/more";
+import { tile } from "./sections/more";
 import { pill, rowLabel } from "./sections/pill";
 import { rule } from "./sections/rule";
-import { sky } from "./sections/sky";
 import { shortDate } from "./stats";
 import { esc, textWidth } from "./svg";
 import { langColor, themes, type Theme } from "./theme";
@@ -44,14 +44,14 @@ function formatDate(iso: string): string {
   return `${shortDate(iso.slice(0, 10))}, ${iso.slice(0, 4)}`;
 }
 
-/** Markdown for the drawer under a featured card. */
+/** Markdown for one project's part of the "More about these projects" drawer. */
 export function detailsBody(p: Project): string {
   const facts = [
     `**Stack:** ${p.stack.map(esc).join(", ")}`,
     p.links.length ? `**Links:** ${linkLine(p.links)}` : "",
     p.pushedAt ? `**Last push:** ${formatDate(p.pushedAt)}${p.stars ? ` · ★ ${p.stars}` : ""}` : "",
   ].filter(Boolean);
-  return [p.details?.trim() ?? "", facts.join("<br/>\n")].filter(Boolean).join("\n\n");
+  return [`#### ${esc(p.name)}`, p.details?.trim() ?? "", facts.join("<br/>\n")].filter(Boolean).join("\n\n");
 }
 
 /**
@@ -78,71 +78,81 @@ export function plan(p: Profile, gh: GithubData | null, extras: Extras = { visit
     const name = add(`rule-${num}`, (t) => rule(num, title, t, note));
     blocks.push({ kind: "image", img: { name, alt: title, width: "100%" }, spaced: true });
   };
-
-  blocks.push({
-    kind: "image",
-    img: { name: add("hero", (t) => hero(p, gh, t)), alt: `${p.name}: ${p.headline}`, href: p.links[0]?.url, width: "100%" },
-    links: p.links,
-  });
-
-  heading(p.sections.galaxy, `${p.projects.length} objects`);
-  blocks.push({
-    kind: "image",
-    img: { name: add("galaxy", (t) => galaxy(p, t)), alt: `Project galaxy: ${p.projects.map((x) => x.name).join(", ")}`, width: "100%" },
-  });
-  // Star catalog: one linked pill per project, in constellation order.
-  const ordered = p.categories.flatMap((c) => p.projects.filter((x) => x.category === c.id));
-  blocks.push({
-    kind: "row",
-    align: "center",
-    imgs: ordered.map((proj) => ({
-      name: add(`star-${slug(proj.name)}`, (t) =>
-        pill(proj.name, t, { dot: langColor(proj.lang, t), bright: proj.tier === "featured", arrow: true }),
-      ),
-      alt: `${proj.name}: ${proj.summary}`,
-      href: proj.links[0]?.url,
-    })),
-  });
-
-  heading(p.sections.featured, `${featured.length} projects`);
-  featured.forEach((proj, i) => {
-    const cat = p.categories.find((c) => c.id === proj.category);
-    blocks.push({
-      kind: "image",
-      img: {
-        name: add(`project-${slug(proj.name)}`, (t) => card(proj, i, cat, t)),
-        alt: `${proj.name}: ${proj.description ?? proj.summary}`,
-        href: proj.links[0]?.url,
-        width: "100%",
-      },
-    });
-    blocks.push({ kind: "details", summary: `More about ${proj.name}`, body: detailsBody(proj) });
-  });
-
-  if (extra.length) {
-    heading(p.sections.more);
+  /** Two-per-row project tiles, each linked to its project. */
+  const tiles = (projects: Project[], prefix: string, isFeatured: boolean) =>
     blocks.push({
       kind: "row",
-      imgs: extra.map((proj) => ({
-        name: add(`more-${slug(proj.name)}`, (t) => moreCell(proj, t)),
-        alt: `${proj.name}: ${proj.summary}`,
+      imgs: projects.map((proj) => ({
+        name: add(`${prefix}-${slug(proj.name)}`, (t) =>
+          tile(proj, t, { featured: isFeatured, category: p.categories.find((c) => c.id === proj.category) }),
+        ),
+        alt: `${proj.name}: ${isFeatured ? (proj.description ?? proj.summary) : proj.summary}`,
         href: proj.links[0]?.url,
         width: "49.5%",
       })),
     });
+
+  blocks.push({
+    kind: "image",
+    img: { name: add("hero", (t) => hero(p, gh, t)), alt: `${p.name}: ${p.headline}`, href: p.links[0]?.url, width: "100%" },
+  });
+
+  if (p.links.length) {
+    blocks.push({
+      kind: "row",
+      align: "center",
+      imgs: p.links.map((link) => ({ name: add(`link-${slug(link.label)}`, (t) => button(link, t)), alt: link.label, href: link.url })),
+    });
   }
 
+  // The contribution graph sits right under the title card, without a heading.
   if (gh) {
-    heading(p.sections.sky);
     blocks.push({
       kind: "image",
       img: {
-        name: add("sky", (t) => sky(gh, t)),
+        name: add("contributions", (t) => contributions(gh, t)),
         alt: `${gh.totalContributions} contributions in the last year`,
         href: `https://github.com/${p.login}?tab=repositories&sort=updated`,
         width: "100%",
       },
     });
+  }
+
+  if (p.showGalaxy) {
+    heading(p.sections.galaxy, `${p.projects.length} objects`);
+    blocks.push({
+      kind: "image",
+      img: { name: add("galaxy", (t) => galaxy(p, t)), alt: `Project galaxy: ${p.projects.map((x) => x.name).join(", ")}`, width: "100%" },
+    });
+  }
+
+  if (featured.length) {
+    heading(p.sections.featured, `${featured.length} projects`);
+    tiles(featured, "project", true);
+    blocks.push({ kind: "details", summary: "More about these projects", body: featured.map(detailsBody).join("\n\n") });
+  }
+
+  if (p.skills.length) {
+    heading(p.sections.skills);
+    const labelW = Math.max(...p.skills.map((g) => textWidth(g.group.toUpperCase(), 10.5, true))) + 24;
+    for (const g of p.skills) {
+      blocks.push({
+        kind: "row",
+        imgs: [
+          { name: add(`skills-${slug(g.group)}`, (t) => rowLabel(g.group, t, labelW)), alt: g.group },
+          ...g.items.map((item) => ({
+            name: add(`skill-${slug(item.name)}`, (t) => pill(item.name, t, { dot: g.colored ? langColor(item.name, t) : undefined })),
+            alt: item.name,
+            href: item.url,
+          })),
+        ],
+      });
+    }
+  }
+
+  if (extra.length) {
+    heading(p.sections.more);
+    tiles(extra, "more", false);
   }
 
   if (p.guestbook) {
@@ -163,24 +173,6 @@ export function plan(p: Profile, gh: GithubData | null, extras: Extras = { visit
       align: "center",
       imgs: [{ name: add("guestbook-cta", (t) => pill(g.cta, t, { bright: true, arrow: true })), alt: g.cta, href: signUrl(repo) }],
     });
-  }
-
-  if (p.skills.length) {
-    heading(p.sections.skills);
-    const labelW = Math.max(...p.skills.map((g) => textWidth(g.group.toUpperCase(), 10.5, true))) + 24;
-    for (const g of p.skills) {
-      blocks.push({
-        kind: "row",
-        imgs: [
-          { name: add(`skills-${slug(g.group)}`, (t) => rowLabel(g.group, t, labelW)), alt: g.group },
-          ...g.items.map((item) => ({
-            name: add(`skill-${slug(item.name)}`, (t) => pill(item.name, t, { dot: g.colored ? langColor(item.name, t) : undefined })),
-            alt: item.name,
-            href: item.url,
-          })),
-        ],
-      });
-    }
   }
 
   return { assets, blocks };

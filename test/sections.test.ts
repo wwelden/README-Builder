@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { plan } from "../src/build";
-import { card } from "../src/sections/card";
+import { button, inferIcon } from "../src/sections/button";
+import { busiest, contributions } from "../src/sections/contributions";
 import { galaxy, labelRoom, placeConstellation } from "../src/sections/galaxy";
 import { hero } from "../src/sections/hero";
+import { tile } from "../src/sections/more";
 import { textWidth } from "../src/svg";
 import { themes } from "../src/theme";
 import type { Profile, Project } from "../src/types";
@@ -69,9 +71,9 @@ test("the real profile renders well-formed SVG in both modes", () => {
   }
 });
 
-test("without GitHub data the sky section is dropped and the live stat hidden", () => {
+test("without GitHub data the contribution graph is dropped and the live stat hidden", () => {
   const names = plan(profile, null).assets.map((s) => s.name);
-  expect(names).not.toContain("sky");
+  expect(names).not.toContain("contributions");
   expect(hero(profile, null, themes.dark)).not.toContain("contributions this year".toUpperCase());
   expect(hero(profile, gh, themes.dark)).toContain("1,234");
 });
@@ -87,17 +89,74 @@ test("asset names are unique", () => {
   expect(new Set(names).size).toBe(names.length);
 });
 
-test("card grows for long descriptions instead of overflowing", () => {
-  const short = card(project(), 0, undefined, themes.dark);
-  const long = card(
-    project({ description: "word ".repeat(80), stack: Array.from({ length: 20 }, (_, i) => `Tool${i}`) }),
-    0,
-    undefined,
-    themes.dark,
-  );
+describe("project tiles", () => {
   const height = (svg: string) => Number(/height="(\d+)"/.exec(svg)![1]);
-  expect(height(long)).toBeGreaterThan(height(short));
-  expect(long).toContain("…");
+
+  test("long text is clamped to a fixed height, so tiles in a row line up", () => {
+    const long = project({ description: "word ".repeat(80), summary: "word ".repeat(30), stack: Array.from({ length: 20 }, (_, i) => `Tool${i}`) });
+    for (const featured of [true, false]) {
+      expect(height(tile(long, themes.dark, { featured }))).toBe(height(tile(project(), themes.dark, { featured })));
+      expect(tile(long, themes.dark, { featured })).toContain("…");
+    }
+  });
+
+  test("featured tiles show the category and the longer description", () => {
+    const svg = tile(project({ description: "The long one." }), themes.dark, { featured: true, category: { id: "lang", name: "Languages" } });
+    expect(svg).toContain("LANGUAGES");
+    expect(svg).toContain("The long one.");
+  });
+});
+
+describe("contribution graph", () => {
+  test("draws one cell per day, coloured by level", () => {
+    const svg = contributions(gh, themes.dark);
+    const days = gh.weeks.flat().length;
+    expect(svg.match(/rx="2.5"/g)?.length).toBe(days + 5); // plus the five legend swatches
+    expect(svg).toContain("contributions in the last year");
+  });
+
+  test("busiest ignores empty days", () => {
+    const days = [
+      { date: "2026-01-01", count: 0, level: 0 },
+      { date: "2026-01-02", count: 9, level: 4 },
+      { date: "2026-01-03", count: 3, level: 2 },
+    ];
+    expect(busiest(days, 5).map((d) => d.date)).toEqual(["2026-01-02"]);
+  });
+
+  test("busiest skips days touching one already ringed", () => {
+    // 2026-01-01 is a Thursday: the 2nd (Fri) touches it, the 8th (next Thu) does too, the 10th doesn't.
+    const days = ["2026-01-01", "2026-01-02", "2026-01-08", "2026-01-10"].map((date, i) => ({ date, count: 10 - i, level: 4 }));
+    expect(busiest(days, 5).map((d) => d.date)).toEqual(["2026-01-01", "2026-01-10"]);
+  });
+
+  test("an empty year renders without rings or NaN", () => {
+    const empty = { ...gh, totalContributions: 0, weeks: gh.weeks.map((w) => w.map((d) => ({ ...d, count: 0, level: 0 }))) };
+    const svg = contributions(empty, themes.light);
+    expect(svg).not.toContain("NaN");
+    expect(wellFormed(svg)).toBe(true);
+  });
+});
+
+describe("link buttons", () => {
+  test("icons are inferred from the link", () => {
+    expect(inferIcon({ label: "LinkedIn", url: "https://www.linkedin.com/in/x" })).toBe("linkedin");
+    expect(inferIcon({ label: "Resume", url: "Welden_Resume.pdf" })).toBe("resume");
+    expect(inferIcon({ label: "Portfolio", url: "https://wwelden.dev" })).toBe("globe");
+    expect(inferIcon({ label: "Email", url: "mailto:a@b.c" })).toBe("mail");
+  });
+
+  test("an explicit icon wins over inference", () => {
+    expect(button({ label: "Site", url: "https://wwelden.dev", icon: "resume" }, themes.dark)).toBe(
+      button({ label: "Site", url: "cv.pdf" }, themes.dark),
+    );
+  });
+
+  test("labels are escaped", () => {
+    const svg = button({ label: hostile, url: "https://x.dev" }, themes.dark);
+    expect(svg).not.toContain("<script>");
+    expect(wellFormed(svg)).toBe(true);
+  });
 });
 
 describe("galaxy layout", () => {
@@ -148,16 +207,31 @@ describe("clickable layout", () => {
     expect(names).toContain("skill-go-2");
   });
 
-  test("every project is reachable: a catalog pill links to it", () => {
-    const pills = blocks.flatMap((b) => (b.kind === "row" ? b.imgs : [])).filter((i) => i.name.startsWith("star-"));
-    expect(pills.length).toBe(profile.projects.length);
-    for (const i of pills) expect(i.href).toBeTruthy();
+  test("every project is a linked tile", () => {
+    const tiles = blocks
+      .flatMap((b) => (b.kind === "row" ? b.imgs : []))
+      .filter((i) => i.name.startsWith("project-") || i.name.startsWith("more-"));
+    expect(tiles.length).toBe(profile.projects.length);
+    for (const i of tiles) expect(i.href).toBeTruthy();
   });
 
-  test("each featured card has a drawer with its links", () => {
+  test("one drawer covers every featured project, with its links", () => {
     const drawers = blocks.filter((b) => b.kind === "details");
-    expect(drawers.length).toBe(profile.projects.filter((p) => p.tier === "featured").length);
-    for (const d of drawers) if (d.kind === "details") expect(d.body).toContain("<a href=");
+    expect(drawers.length).toBe(1);
+    const d = drawers[0]!;
+    if (d.kind !== "details") throw new Error("not a drawer");
+    for (const p of profile.projects.filter((x) => x.tier === "featured")) expect(d.body).toContain(`#### ${p.name}`);
+    expect(d.body).toContain("<a href=");
+  });
+
+  test("the contribution graph comes right after the title card and link buttons", () => {
+    const names = blocks.map((b) => (b.kind === "image" ? b.img.name : b.kind === "row" ? b.imgs[0]!.name : "details"));
+    expect(names.slice(0, 3)).toEqual(["hero", "link-portfolio", "contributions"]);
+  });
+
+  test("the galaxy is off unless the profile turns it on", () => {
+    expect(assets.map((a) => a.name)).not.toContain("galaxy");
+    expect(plan({ ...profile, showGalaxy: true }, gh).assets.map((a) => a.name)).toContain("galaxy");
   });
 
   test("every asset referenced by a block is rendered", () => {

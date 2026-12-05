@@ -1,6 +1,7 @@
 export interface Link {
   label: string;
   url: string;
+  icon?: "linkedin" | "globe" | "resume" | "github" | "mail";
 }
 
 export interface Category {
@@ -91,13 +92,14 @@ export interface Profile {
   categories: Category[];
   projects: Project[];
   skills: { group: string; items: Skill[]; colored?: boolean }[];
+  /** Show the project galaxy section. */
+  showGalaxy?: boolean;
   guestbook?: { title: string; max: number; cta: string; repo?: string };
   /** Section titles, in README order. */
   sections: {
     galaxy: string;
     featured: string;
     more: string;
-    sky: string;
     skills: string;
   };
 }

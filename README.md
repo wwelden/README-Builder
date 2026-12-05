@@ -49,8 +49,11 @@ GitHub fills in the rest:
 | `stack` | Top languages plus topics |
 | `links` | Homepage as "Live", plus "Repo" if the repo is public |
 
-Any field you write wins. `tier: featured` gives a project a full card; the default `more` puts
-it in the compact grid. Every project appears as a star in the galaxy, grouped by `category`.
+Any field you write wins. `tier: featured` gives a project a taller tile with its category and
+longer description; the default `more` puts it under "Also built". Profile `links` become icon
+buttons under the title card; the icon is inferred from the URL (LinkedIn, GitHub, a `.pdf` or
+"Resume", `mailto:`, otherwise a globe), or set it with `icon:`. Set `galaxy: true` to add the
+project galaxy, which draws every project as a star grouped by `category`.
 Stats can use `{contributions}`, `{longestStreak}`, `{currentStreak}`, `{publicRepos}`,
 `{followers}` and `{projects}`.
 
@@ -68,12 +71,13 @@ own image.
 | Asset | What it shows | Links to |
 | --- | --- | --- |
 | `hero` | Name, headline, status, avatar with orbit, stats | First profile link |
-| `galaxy` + `star-*` | Every project as a star in constellations by category, plus a row of pills | Each pill: its project |
-| `project-*` | One card per featured project, with a `<details>` drawer (notes, stack, links, last push) | The project's first link |
+| `link-*` | One centred icon button per profile link | That link |
+| `contributions` | The last year of contributions drawn like GitHub's graph, busiest days ringed, with streaks | Your repos, recently updated first |
+| `galaxy` | Optional (`galaxy: true`): every project as a star in constellations by category | |
+| `project-*` | Two-per-row tiles for featured projects, then one `<details>` drawer covering them all (notes, stack, links, last push) | The project's first link |
+| `skill-*` | One pill per skill, in the Toolkit section | Your repos in that language, or a search of them |
 | `more-*` | Two-per-row tiles for smaller projects | Each project |
-| `sky` | The last year of contributions as a night sky, with streaks | Your repos, recently updated first |
 | `guestbook` | Visitors who left a star, as an avatar constellation | A prefilled "✦ star" issue |
-| `skill-*` | One pill per skill | Your repos in that language, or a search of them |
 | `rule-*` | Numbered section headings | |
 
 Section order lives in `plan()` in [`src/build.ts`](src/build.ts).
@@ -89,5 +93,5 @@ issue. It shows logins and avatars only, never issue text, and skips bots and th
 
 One GraphQL request fetches the contribution calendar and facts for every listed repo. It needs a
 token: `GITHUB_TOKEN` in Actions, or `gh auth token` locally. If the fetch fails, the build uses
-the last good copy in `data/github.json`; if there is none, it drops the sky section and any stat
+the last good copy in `data/github.json`; if there is none, it drops the contribution graph and any stat
 that needs live data rather than failing. A repo the token can't read is a warning, not an error.

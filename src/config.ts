@@ -14,6 +14,10 @@ const url = z
 export const LinkSchema = z.object({
   label: z.string().min(1).max(40),
   url,
+  icon: z
+    .enum(["linkedin", "globe", "resume", "github", "mail"])
+    .optional()
+    .describe("Icon for profile link buttons. Inferred from the URL when omitted."),
 });
 
 export const ProjectSchema = z
@@ -70,6 +74,7 @@ export const ConfigSchema = z
     meta: z.array(z.string().max(60)).max(4).default([]),
     links: z.array(LinkSchema).max(6).default([]),
     stats: z.array(StatSchema).max(5).default([]),
+    galaxy: z.boolean().default(false).describe("Show the project galaxy (constellations by category)."),
     categories: z.array(z.object({ id: z.string().min(1), name: z.string().min(1).max(32) })).min(1),
     projects: z.array(ProjectSchema).min(1),
     skills: z
@@ -99,10 +104,9 @@ export const ConfigSchema = z
         galaxy: z.string().default("Project galaxy"),
         featured: z.string().default("Featured work"),
         more: z.string().default("Also built"),
-        sky: z.string().default("The year in commits"),
         skills: z.string().default("Toolkit"),
       })
-      .default({ galaxy: "Project galaxy", featured: "Featured work", more: "Also built", sky: "The year in commits", skills: "Toolkit" }),
+      .default({ galaxy: "Project galaxy", featured: "Featured work", more: "Also built", skills: "Toolkit" }),
   })
   .strict()
   .superRefine((cfg, ctx) => {

@@ -119,6 +119,7 @@ export function resolveProfile(cfg: Config, gh: GithubData | null): { profile: P
           typeof item === "string" ? { name: item, url: skillUrl(item, cfg.login, Boolean(g.colored)) } : item,
         ),
       })),
+      showGalaxy: cfg.galaxy,
       guestbook: cfg.guestbook,
       sections: cfg.sections,
     },

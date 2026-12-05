@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { plan } from "../src/build";
 import { button, inferIcon } from "../src/sections/button";
-import { busiest, contributions } from "../src/sections/contributions";
+import { contributions } from "../src/sections/contributions";
 import { galaxy, labelRoom, placeConstellation } from "../src/sections/galaxy";
 import { hero } from "../src/sections/hero";
 import { tile } from "../src/sections/more";
@@ -111,26 +111,24 @@ describe("contribution graph", () => {
   test("draws one cell per day, coloured by level", () => {
     const svg = contributions(gh, themes.dark);
     const days = gh.weeks.flat().length;
-    expect(svg.match(/rx="2.5"/g)?.length).toBe(days + 5); // plus the five legend swatches
+    expect(svg.match(/rx="2.5"/g)?.length).toBe(days + 6); // plus five legend swatches and the shimmer mask tile
     expect(svg).toContain("contributions in the last year");
   });
 
-  test("busiest ignores empty days", () => {
-    const days = [
-      { date: "2026-01-01", count: 0, level: 0 },
-      { date: "2026-01-02", count: 9, level: 4 },
-      { date: "2026-01-03", count: 3, level: 2 },
-    ];
-    expect(busiest(days, 5).map((d) => d.date)).toEqual(["2026-01-02"]);
+  test("shimmers with a masked sweep instead of ringing days, and respects reduced motion", () => {
+    const svg = contributions(gh, themes.dark);
+    expect(svg).not.toContain("<circle");
+    expect(svg).toContain('<g mask="url(#cells)"><rect class="sweep"');
+    expect(svg).toMatch(/prefers-reduced-motion:reduce\)\{\.sweep\{animation:none\}/);
   });
 
-  test("busiest skips days touching one already ringed", () => {
-    // 2026-01-01 is a Thursday: the 2nd (Fri) touches it, the 8th (next Thu) does too, the 10th doesn't.
-    const days = ["2026-01-01", "2026-01-02", "2026-01-08", "2026-01-10"].map((date, i) => ({ date, count: 10 - i, level: 4 }));
-    expect(busiest(days, 5).map((d) => d.date)).toEqual(["2026-01-01", "2026-01-10"]);
+  test("days missing from the current week are cut out of the shimmer", () => {
+    const partial = { ...gh, weeks: [...gh.weeks.slice(0, -1), gh.weeks.at(-1)!.slice(0, 3)] };
+    const mask = /<mask[^>]*>(.*?)<\/mask>/.exec(contributions(partial, themes.dark))![1]!;
+    expect(mask.match(/fill="#000"/g)?.length).toBeGreaterThanOrEqual(4);
   });
 
-  test("an empty year renders without rings or NaN", () => {
+  test("an empty year renders without NaN", () => {
     const empty = { ...gh, totalContributions: 0, weeks: gh.weeks.map((w) => w.map((d) => ({ ...d, count: 0, level: 0 }))) };
     const svg = contributions(empty, themes.light);
     expect(svg).not.toContain("NaN");

@@ -26,6 +26,15 @@ export interface Project {
   links: Link[];
   /** "featured" gets a full card, "more" goes in the compact grid. Both appear in the galaxy. */
   tier: "featured" | "more";
+  /** Markdown for the drawer under a featured card. */
+  details?: string;
+  pushedAt?: string | null;
+  stars?: number;
+}
+
+export interface Skill {
+  name: string;
+  url: string;
 }
 
 export interface ContributionDay {
@@ -81,7 +90,8 @@ export interface Profile {
   stats: Stat[];
   categories: Category[];
   projects: Project[];
-  skills: { group: string; items: string[]; colored?: boolean }[];
+  skills: { group: string; items: Skill[]; colored?: boolean }[];
+  guestbook?: { title: string; max: number; cta: string; repo?: string };
   /** Section titles, in README order. */
   sections: {
     galaxy: string;
@@ -90,4 +100,16 @@ export interface Profile {
     sky: string;
     skills: string;
   };
+}
+
+export interface Visitor {
+  login: string;
+  /** ISO time they signed. */
+  at: string;
+}
+
+/** Data that isn't part of the profile file but feeds sections. */
+export interface Extras {
+  visitors: Visitor[];
+  avatars: Record<string, string>;
 }

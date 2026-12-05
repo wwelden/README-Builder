@@ -38,6 +38,11 @@ export const ProjectSchema = z
       .max(4)
       .optional()
       .describe("First link is where the card points. Defaults to homepage (Live) and repo (Repo, if public)."),
+    details: z
+      .string()
+      .max(1500)
+      .optional()
+      .describe("Markdown for the collapsible drawer under a featured card: highlights, what's next."),
   })
   .strict()
   .refine((p) => p.repo || p.name, { message: "needs a repo or a name" });
@@ -68,8 +73,27 @@ export const ConfigSchema = z
     categories: z.array(z.object({ id: z.string().min(1), name: z.string().min(1).max(32) })).min(1),
     projects: z.array(ProjectSchema).min(1),
     skills: z
-      .array(z.object({ group: z.string().min(1).max(24), items: z.array(z.string().min(1).max(24)), colored: z.boolean().optional() }))
+      .array(
+        z.object({
+          group: z.string().min(1).max(24),
+          items: z.array(z.union([z.string().min(1).max(24), z.object({ name: z.string().min(1).max(24), url })])),
+          colored: z.boolean().optional().describe("Language group: dots in language colours, links filter your repos."),
+        }),
+      )
       .default([]),
+    guestbook: z
+      .object({
+        title: z.string().max(40).default("Guestbook"),
+        max: z.number().int().min(1).max(48).default(24),
+        cta: z.string().max(30).default("✦ Leave a star"),
+        repo: z
+          .string()
+          .regex(/^[\w.-]+\/[\w.-]+$/, "must look like owner/name")
+          .optional()
+          .describe("Repo whose issues are the guestbook. Defaults to <login>/<login>."),
+      })
+      .optional()
+      .describe("Visitors sign by opening a prefilled issue; needs the guestbook workflow in the profile repo."),
     sections: z
       .object({
         galaxy: z.string().default("Project galaxy"),

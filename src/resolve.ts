@@ -58,7 +58,18 @@ export function resolveProject(entry: ProjectEntry, facts: RepoFacts | undefined
     stack,
     links,
     tier: entry.tier,
+    details: entry.details,
+    pushedAt: facts?.pushedAt ?? null,
+    stars: facts?.stars,
   };
+}
+
+/** Default skill link: your repos in that language, or a search of your repos for the tool. */
+export function skillUrl(name: string, login: string, isLanguage: boolean): string {
+  const q = encodeURIComponent(name.toLowerCase());
+  return isLanguage
+    ? `https://github.com/${login}?tab=repositories&language=${q}`
+    : `https://github.com/search?q=${encodeURIComponent(`user:${login} ${name}`)}&type=repositories`;
 }
 
 /** Fill `{token}` placeholders; null when a token has no data, so the stat is hidden. */
@@ -101,7 +112,14 @@ export function resolveProfile(cfg: Config, gh: GithubData | null): { profile: P
       stats,
       categories: cfg.categories,
       projects,
-      skills: cfg.skills,
+      skills: cfg.skills.map((g) => ({
+        group: g.group,
+        colored: g.colored,
+        items: g.items.map((item) =>
+          typeof item === "string" ? { name: item, url: skillUrl(item, cfg.login, Boolean(g.colored)) } : item,
+        ),
+      })),
+      guestbook: cfg.guestbook,
       sections: cfg.sections,
     },
     warnings,

@@ -44,6 +44,17 @@
           "url": {
             "type": "string",
             "minLength": 1
+          },
+          "icon": {
+            "description": "Icon for profile link buttons. Inferred from the URL when omitted.",
+            "type": "string",
+            "enum": [
+              "linkedin",
+              "globe",
+              "resume",
+              "github",
+              "mail"
+            ]
           }
         },
         "required": [
@@ -75,6 +86,11 @@
           "label"
         ]
       }
+    },
+    "galaxy": {
+      "default": false,
+      "description": "Show the project galaxy (constellations by category).",
+      "type": "boolean"
     },
     "categories": {
       "minItems": 1,
@@ -122,7 +138,7 @@
           },
           "tier": {
             "default": "more",
-            "description": "featured: full card. more: compact grid. Both appear in the galaxy.",
+            "description": "featured: taller tile under Featured work, with notes in the shared drawer. more: tile under Also built.",
             "type": "string",
             "enum": [
               "featured",
@@ -139,7 +155,7 @@
             "maxLength": 110
           },
           "description": {
-            "description": "Two or three lines for featured cards.",
+            "description": "Two or three lines for featured tiles.",
             "type": "string",
             "maxLength": 260
           },
@@ -168,6 +184,17 @@
                 "url": {
                   "type": "string",
                   "minLength": 1
+                },
+                "icon": {
+                  "description": "Icon for profile link buttons. Inferred from the URL when omitted.",
+                  "type": "string",
+                  "enum": [
+                    "linkedin",
+                    "globe",
+                    "resume",
+                    "github",
+                    "mail"
+                  ]
                 }
               },
               "required": [
@@ -177,7 +204,7 @@
             }
           },
           "details": {
-            "description": "Markdown for the collapsible drawer under a featured card: highlights, what's next.",
+            "description": "Markdown for this project's part of the drawer under the featured tiles: highlights, what's next.",
             "type": "string",
             "maxLength": 1500
           }
@@ -272,7 +299,6 @@
         "galaxy": "Project galaxy",
         "featured": "Featured work",
         "more": "Also built",
-        "sky": "The year in commits",
         "skills": "Toolkit"
       },
       "type": "object",
@@ -287,10 +313,6 @@
         },
         "more": {
           "default": "Also built",
-          "type": "string"
-        },
-        "sky": {
-          "default": "The year in commits",
           "type": "string"
         },
         "skills": {

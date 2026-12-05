@@ -1,54 +1,80 @@
 # README-Builder
 
-Generates my GitHub profile README as a set of hand-drawn SVG sections (dark and light), from one
-data file plus live GitHub contribution data. Inspired by GitSkins' section-based READMEs, but the
-content is curated instead of scraped, so it shows what I actually want highlighted.
+A GitHub profile README engine. You describe your profile in one YAML file. It draws the README
+as hand-made SVG sections (dark and light) and fills in project details and contribution data
+from GitHub. No service, no subscription, and every pixel is yours to change.
+
+It runs [github.com/wwelden](https://github.com/wwelden). That profile's data lives in
+[`wwelden/wwelden/profile.yaml`](https://github.com/wwelden/wwelden/blob/main/profile.yaml), and
+an Action there rebuilds it with this engine.
+
+## Using it
 
 ```sh
 bun install
-bun run build          # fetch GitHub data, write dist/
-bun run build:offline  # use the cached data in data/github.json
-bun run preview        # build, then open dist/preview.html (dark and light side by side)
-bun test
+bun src/cli.ts build  --config path/to/profile.yaml --out path/to/profile-repo
+bun src/cli.ts check  --config path/to/profile.yaml   # validate and show resolved projects
+bun src/cli.ts schema                                  # JSON Schema for the profile file
 ```
 
-## Editing
+| Flag | Meaning |
+| --- | --- |
+| `--offline` | Use the cached GitHub data in `data/github.json` next to the profile |
+| `--preview` | Also write `preview.html` (dark and light side by side) |
+| `--asset-base URL` | Image URL prefix; defaults to `raw.githubusercontent.com/<login>/<login>/main/assets/` |
+| `--strict` | Exit non-zero on warnings (unreadable repos, projects without links) |
 
-Everything the README says is in [`src/profile.ts`](src/profile.ts): headline, stats, projects,
-skills and section titles.
+To develop against the example profile, run `bun run build` (it writes `dist/` and
+`dist/preview.html`), then `bun test`.
 
-- `tier: "featured"` gives a project a full card; `"more"` puts it in the compact grid. Both show
-  up as stars in the galaxy, grouped by `category`.
-- The first entry in a project's `links` is where its card image points.
-- Section order lives in `plan()` in [`src/build.ts`](src/build.ts).
+## The profile file
+
+The minimum for a project is a repo and a category:
+
+```yaml
+projects:
+  - repo: wwelden/NewThing
+    category: products
+```
+
+GitHub fills in the rest:
+
+| Field | Default |
+| --- | --- |
+| `name` | Repo name, prettified (`Ascii-Renderer` → `Ascii Renderer`) |
+| `summary` | Repo description, cut to one line |
+| `lang` | Primary language (sets the star colour) |
+| `stack` | Top languages plus topics |
+| `links` | Homepage as "Live", plus "Repo" if the repo is public |
+
+Any field you write wins. `tier: featured` gives a project a full card; the default `more` puts
+it in the compact grid. Every project appears as a star in the galaxy, grouped by `category`.
+Stats can use `{contributions}`, `{longestStreak}`, `{currentStreak}`, `{publicRepos}`,
+`{followers}` and `{projects}`.
+
+The schema is strict, so a typo like `teir:` fails with a message naming the field. The schema
+is published at `schema/profile.schema.json` for editor autocompletion.
+
+The build reads private repos only if its token can. In CI it can't, so give private projects an
+explicit `name`, `lang`, `summary` and `links`.
 
 ## Sections
 
 | Asset | What it shows |
 | --- | --- |
-| `hero` | Name, headline, status, avatar with orbit, stats (contributions are live) |
+| `hero` | Name, headline, status, avatar with orbit, stats |
 | `galaxy` | Every project as a star, coloured by language, in constellations by category |
-| `project-*` | One card per featured project |
+| `project-*` | One card per featured project, linked to its first link |
 | `more` | Two-column grid of smaller projects |
 | `sky` | The last year of contributions as a night sky, with streaks |
 | `stack` | Skills, grouped |
 | `rule-*` | Numbered section headings |
 
-## Output
-
-`dist/README.md` and `dist/assets/*.svg`, laid out like the `wwelden/wwelden` repo. Image URLs
-point at `raw.githubusercontent.com/wwelden/wwelden/main/assets/` with a content hash for cache
-busting; set `ASSET_BASE=assets/` to use relative paths instead.
+Section order lives in `plan()` in [`src/build.ts`](src/build.ts).
 
 ## GitHub data
 
-The contribution calendar comes from the GraphQL API, which needs a token. Locally the build uses
-`gh auth token`; in CI it uses `PROFILE_TOKEN`. If the fetch fails, the build falls back to the
-last good copy in `data/github.json`, and if there is none, it drops the sky section and the live
-stat rather than failing.
-
-## Publishing
-
-`.github/workflows/publish.yml` rebuilds daily and on push, then copies the output into
-`wwelden/wwelden`. It needs a `PROFILE_TOKEN` secret (fine-grained PAT, contents read/write on
-`wwelden/wwelden`).
+One GraphQL request fetches the contribution calendar and facts for every listed repo. It needs a
+token: `GITHUB_TOKEN` in Actions, or `gh auth token` locally. If the fetch fails, the build uses
+the last good copy in `data/github.json`; if there is none, it drops the sky section and any stat
+that needs live data rather than failing. A repo the token can't read is a warning, not an error.

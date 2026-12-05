@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "login": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "status": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "headline": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 140
+    },
+    "meta": {
+      "default": [],
+      "maxItems": 4,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 60
+      }
+    },
+    "links": {
+      "default": [],
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "label",
+          "url"
+        ]
+      }
+    },
+    "stats": {
+      "default": [],
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ]
+      }
+    },
+    "categories": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      }
+    },
+    "projects": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "description": "GitHub repo. Description, homepage, languages and topics are filled in from it.",
+            "type": "string",
+            "pattern": "^[\\w.-]+\\/[\\w.-]+$"
+          },
+          "name": {
+            "description": "Display name. Defaults to the repo name.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Category id; decides the constellation."
+          },
+          "tier": {
+            "default": "more",
+            "description": "featured: full card. more: compact grid. Both appear in the galaxy.",
+            "type": "string",
+            "enum": [
+              "featured",
+              "more"
+            ]
+          },
+          "lang": {
+            "description": "Main language (star colour). Defaults to the repo's primary language.",
+            "type": "string"
+          },
+          "summary": {
+            "description": "One line. Defaults to the repo description.",
+            "type": "string",
+            "maxLength": 110
+          },
+          "description": {
+            "description": "Two or three lines for featured cards.",
+            "type": "string",
+            "maxLength": 260
+          },
+          "stack": {
+            "description": "Defaults to repo languages and topics.",
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            }
+          },
+          "links": {
+            "description": "First link is where the card points. Defaults to homepage (Live) and repo (Repo, if public).",
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "url": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "label",
+                "url"
+              ]
+            }
+          }
+        },
+        "required": [
+          "category"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "skills": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            }
+          },
+          "colored": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "group",
+          "items"
+        ]
+      }
+    },
+    "sections": {
+      "default": {
+        "galaxy": "Project galaxy",
+        "featured": "Featured work",
+        "more": "Also built",
+        "sky": "The year in commits",
+        "skills": "Toolkit"
+      },
+      "type": "object",
+      "properties": {
+        "galaxy": {
+          "default": "Project galaxy",
+          "type": "string"
+        },
+        "featured": {
+          "default": "Featured work",
+          "type": "string"
+        },
+        "more": {
+          "default": "Also built",
+          "type": "string"
+        },
+        "sky": {
+          "default": "The year in commits",
+          "type": "string"
+        },
+        "skills": {
+          "default": "Toolkit",
+          "type": "string"
+        }
+      }
+    }
+  },
+  "required": [
+    "login",
+    "name",
+    "headline",
+    "categories",
+    "projects"
+  ],
+  "additionalProperties": false
+}

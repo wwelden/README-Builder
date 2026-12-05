@@ -1,22 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { plan } from "../src/build";
-import { profile } from "../src/profile";
 import { card } from "../src/sections/card";
 import { galaxy, labelRoom, placeConstellation } from "../src/sections/galaxy";
 import { hero } from "../src/sections/hero";
 import { textWidth } from "../src/svg";
 import { themes } from "../src/theme";
-import type { GithubData, Profile, Project } from "../src/types";
+import type { Profile, Project } from "../src/types";
+import { gh, profile } from "./fixture";
 
 const hostile = `<script>alert("x")</script> & 'friends'`;
 
-const gh: GithubData = {
-  login: "wwelden",
-  fetchedAt: "2026-12-04T00:00:00Z",
-  avatar: null,
-  totalContributions: 1234,
-  weeks: [[{ date: "2026-12-01", count: 3, level: 2 }]],
-};
 
 const project = (over: Partial<Project> = {}): Project => ({
   name: "Test",

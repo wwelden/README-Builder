@@ -3,14 +3,22 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "bun run src/build.ts",
-    "build:offline": "bun run src/build.ts --offline",
-    "preview": "bun run src/build.ts && open dist/preview.html",
+    "build": "bun src/cli.ts build --config examples/wwelden/profile.yaml --out dist --preview",
+    "build:offline": "bun src/cli.ts build --config examples/wwelden/profile.yaml --out dist --preview --offline",
+    "check": "bun src/cli.ts check --config examples/wwelden/profile.yaml",
+    "preview": "bun run build && open dist/preview.html",
+    "schema": "bun src/cli.ts schema > schema/profile.schema.json",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/bun": "latest",
     "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "bin": {
+    "readme-builder": "src/cli.ts"
   }
 }

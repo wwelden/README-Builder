@@ -53,7 +53,7 @@ describe("GitHub data", () => {
   test("offline with no cache yields no data instead of failing", async () => {
     dir = await mkdtemp(join(tmpdir(), "rb-"));
     const res = await loadGithub("someone", { offline: true, cachePath: join(dir, "github.json") });
-    expect(res).toEqual({ data: null, source: "none", warning: undefined });
+    expect(res).toEqual({ data: null, source: "none", warnings: [] });
   });
 
   test("offline uses the cache, but only for the same login", async () => {

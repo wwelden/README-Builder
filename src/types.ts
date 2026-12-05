@@ -11,6 +11,8 @@ export interface Category {
 
 export interface Project {
   name: string;
+  /** owner/name when the project is a GitHub repo. */
+  repo?: string;
   /** Category id; decides which constellation the project's star sits in. */
   category: string;
   /** Main language; sets the star colour. Use "Polyglot" for multi-language projects. */
@@ -33,6 +35,21 @@ export interface ContributionDay {
   level: number;
 }
 
+export interface RepoFacts {
+  /** owner/name as GitHub spells it. */
+  repo: string;
+  url: string;
+  description: string | null;
+  homepage: string | null;
+  private: boolean;
+  archived: boolean;
+  pushedAt: string | null;
+  stars: number;
+  language: string | null;
+  languages: string[];
+  topics: string[];
+}
+
 export interface GithubData {
   login: string;
   fetchedAt: string;
@@ -41,6 +58,10 @@ export interface GithubData {
   totalContributions: number;
   /** Week columns, Sunday first, as GitHub's calendar returns them. */
   weeks: ContributionDay[][];
+  publicRepos: number | null;
+  followers: number | null;
+  /** Facts for the repos the profile lists, keyed by lower-case owner/name. */
+  repos: Record<string, RepoFacts>;
 }
 
 export interface Stat {

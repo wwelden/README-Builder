@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun test
+      - name: Example profile builds offline
+        run: bun src/cli.ts build --config examples/wwelden/profile.yaml --out dist --offline --strict
+      - name: Schema is up to date
+        run: bun src/cli.ts schema | diff - schema/profile.schema.json

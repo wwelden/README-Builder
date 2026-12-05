@@ -81,6 +81,7 @@ export function hero(p: Profile, gh: GithubData | null, t: Theme): string {
 
   const label = [p.name, p.headline, p.status, p.meta.join(", "), stats.map((s) => `${s.value} ${s.label}`).join(", ")]
     .filter(Boolean)
+    .map((part) => part!.replace(/[.\s]+$/, ""))
     .join(". ");
 
   return doc({

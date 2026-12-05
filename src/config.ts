@@ -1,0 +1,133 @@
+// The profile file schema. This is the contract between you (or the maintenance agent) and the
+// renderer: anything that passes validation renders, and anything that doesn't fails with a
+// message naming the field.
+
+import { z } from "zod";
+
+const url = z
+  .string()
+  .min(1)
+  .refine((u) => /^https?:\/\//.test(u) || !/^[a-z][a-z0-9+.-]*:/i.test(u), {
+    message: "must be an http(s) URL or a relative path",
+  });
+
+export const LinkSchema = z.object({
+  label: z.string().min(1).max(40),
+  url,
+});
+
+export const ProjectSchema = z
+  .object({
+    repo: z
+      .string()
+      .regex(/^[\w.-]+\/[\w.-]+$/, "must look like owner/name")
+      .optional()
+      .describe("GitHub repo. Description, homepage, languages and topics are filled in from it."),
+    name: z.string().min(1).max(40).optional().describe("Display name. Defaults to the repo name."),
+    category: z.string().min(1).describe("Category id; decides the constellation."),
+    tier: z
+      .enum(["featured", "more"])
+      .default("more")
+      .describe("featured: full card. more: compact grid. Both appear in the galaxy."),
+    lang: z.string().optional().describe("Main language (star colour). Defaults to the repo's primary language."),
+    summary: z.string().max(110).optional().describe("One line. Defaults to the repo description."),
+    description: z.string().max(260).optional().describe("Two or three lines for featured cards."),
+    stack: z.array(z.string().min(1).max(24)).max(12).optional().describe("Defaults to repo languages and topics."),
+    links: z
+      .array(LinkSchema)
+      .max(4)
+      .optional()
+      .describe("First link is where the card points. Defaults to homepage (Live) and repo (Repo, if public)."),
+  })
+  .strict()
+  .refine((p) => p.repo || p.name, { message: "needs a repo or a name" });
+
+/** Tokens a stat value may contain; filled from GitHub data at build time. */
+export const STAT_TOKENS = ["contributions", "longestStreak", "currentStreak", "publicRepos", "followers", "projects"] as const;
+
+export const StatSchema = z.object({
+  value: z
+    .string()
+    .min(1)
+    .max(16)
+    .refine((v) => [...v.matchAll(/\{(\w+)\}/g)].every((m) => (STAT_TOKENS as readonly string[]).includes(m[1]!)), {
+      message: `unknown token; use one of ${STAT_TOKENS.map((t) => `{${t}}`).join(", ")}`,
+    }),
+  label: z.string().min(1).max(32),
+});
+
+export const ConfigSchema = z
+  .object({
+    login: z.string().min(1),
+    name: z.string().min(1).max(40),
+    status: z.string().max(60).optional(),
+    headline: z.string().min(1).max(140),
+    meta: z.array(z.string().max(60)).max(4).default([]),
+    links: z.array(LinkSchema).max(6).default([]),
+    stats: z.array(StatSchema).max(5).default([]),
+    categories: z.array(z.object({ id: z.string().min(1), name: z.string().min(1).max(32) })).min(1),
+    projects: z.array(ProjectSchema).min(1),
+    skills: z
+      .array(z.object({ group: z.string().min(1).max(24), items: z.array(z.string().min(1).max(24)), colored: z.boolean().optional() }))
+      .default([]),
+    sections: z
+      .object({
+        galaxy: z.string().default("Project galaxy"),
+        featured: z.string().default("Featured work"),
+        more: z.string().default("Also built"),
+        sky: z.string().default("The year in commits"),
+        skills: z.string().default("Toolkit"),
+      })
+      .default({ galaxy: "Project galaxy", featured: "Featured work", more: "Also built", sky: "The year in commits", skills: "Toolkit" }),
+  })
+  .strict()
+  .superRefine((cfg, ctx) => {
+    const ids = new Set(cfg.categories.map((c) => c.id));
+    cfg.projects.forEach((p, i) => {
+      if (!ids.has(p.category)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["projects", i, "category"],
+          message: `unknown category "${p.category}"; known: ${[...ids].join(", ")}`,
+        });
+      }
+    });
+    const seen = new Map<string, number>();
+    cfg.projects.forEach((p, i) => {
+      const key = (p.repo ?? p.name ?? "").toLowerCase();
+      if (seen.has(key)) {
+        ctx.addIssue({ code: "custom", path: ["projects", i], message: `duplicate of projects[${seen.get(key)}]` });
+      }
+      seen.set(key, i);
+    });
+  });
+
+export type Config = z.infer<typeof ConfigSchema>;
+export type ProjectEntry = z.infer<typeof ProjectSchema>;
+
+export class ConfigError extends Error {}
+
+export function parseConfig(source: string): Config {
+  let raw: unknown;
+  try {
+    raw = Bun.YAML.parse(source);
+  } catch (err) {
+    throw new ConfigError(`profile is not valid YAML: ${(err as Error).message}`);
+  }
+  const result = ConfigSchema.safeParse(raw);
+  if (!result.success) {
+    const lines = result.error.issues.map((i) => `  ${i.path.join(".") || "(root)"}: ${i.message}`);
+    throw new ConfigError(`profile has ${lines.length} problem(s):\n${lines.join("\n")}`);
+  }
+  return result.data;
+}
+
+export async function loadConfig(path: string): Promise<Config> {
+  const file = Bun.file(path);
+  if (!(await file.exists())) throw new ConfigError(`no profile at ${path}`);
+  return parseConfig(await file.text());
+}
+
+export function jsonSchema(): unknown {
+  return z.toJSONSchema(ConfigSchema, { io: "input" });
+}

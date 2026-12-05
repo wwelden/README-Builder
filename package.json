@@ -1,0 +1,16 @@
+{
+  "name": "readme-builder",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun run src/build.ts",
+    "build:offline": "bun run src/build.ts --offline",
+    "preview": "bun run src/build.ts && open dist/preview.html",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.6.0"
+  }
+}

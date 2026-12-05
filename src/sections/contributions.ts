@@ -76,7 +76,7 @@ export function contributions(gh: GithubData, t: Theme): string {
     const first = week.find((d) => Number(d.date.slice(8, 10)) <= 7) ?? week[0];
     if (!first) return;
     const m = first.date.slice(0, 7);
-    if (m !== last && Number(first.date.slice(8, 10)) <= 7 && wi < COLS - 1) {
+    if (m !== last && Number(first.date.slice(8, 10)) <= 7 && wi < weeks.length - 1) {
       months.push(text(LEFT + wi * PITCH, GRID_TOP - 10, monthName(first.date), { size: 11, fill: t.muted }));
     }
     last = m;

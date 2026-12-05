@@ -146,6 +146,13 @@ describe("link buttons", () => {
     expect(inferIcon({ label: "Email", url: "mailto:a@b.c" })).toBe("mail");
   });
 
+  test("inference matches whole words and ignores query strings", () => {
+    expect(inferIcon({ label: "ArcVision", url: "https://arcvision.dev" })).toBe("globe");
+    expect(inferIcon({ label: "Download", url: "https://x.dev/me.pdf?v=2" })).toBe("resume");
+    expect(inferIcon({ label: "My CV", url: "https://x.dev/cv" })).toBe("resume");
+    expect(inferIcon({ label: "Blog", url: "https://notlinkedin.com.evil.dev" })).toBe("globe");
+  });
+
   test("an explicit icon wins over inference", () => {
     expect(button({ label: "Site", url: "https://wwelden.dev", icon: "resume" }, themes.dark)).toBe(
       button({ label: "Site", url: "cv.pdf" }, themes.dark),
@@ -229,9 +236,23 @@ describe("clickable layout", () => {
     expect(names.slice(0, 3)).toEqual(["hero", "link-portfolio", "contributions"]);
   });
 
-  test("the galaxy is off unless the profile turns it on", () => {
+  test("the galaxy is off unless the profile turns it on, and then every star has a linked pill", () => {
     expect(assets.map((a) => a.name)).not.toContain("galaxy");
-    expect(plan({ ...profile, showGalaxy: true }, gh).assets.map((a) => a.name)).toContain("galaxy");
+    const on = plan({ ...profile, showGalaxy: true }, gh);
+    expect(on.assets.map((a) => a.name)).toContain("galaxy");
+    const stars = on.blocks.flatMap((b) => (b.kind === "row" ? b.imgs : [])).filter((i) => i.name.startsWith("star-"));
+    expect(stars.length).toBe(profile.projects.length);
+    for (const i of stars) expect(i.href).toBeTruthy();
+  });
+
+  test("tiles pair up, and an odd last tile sits alone in a centred row", () => {
+    const featured = profile.projects.filter((p) => p.tier === "featured").slice(0, 3);
+    const { blocks: b } = plan({ ...profile, projects: featured }, gh);
+    const rows = b.filter((x) => x.kind === "row" && x.imgs[0]!.name.startsWith("project-"));
+    expect(rows.map((r) => (r.kind === "row" ? [r.imgs.length, r.align ?? "left"] : []))).toEqual([
+      [2, "left"],
+      [1, "center"],
+    ]);
   });
 
   test("every asset referenced by a block is rendered", () => {

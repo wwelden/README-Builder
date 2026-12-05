@@ -36,6 +36,14 @@ describe("parseConfig", () => {
     expect(cfg.projects[0]!.tier).toBe("more");
     expect(cfg.sections.galaxy).toBe("Project galaxy");
     expect(cfg.stats).toEqual([]);
+    expect(cfg.galaxy).toBe(false);
+  });
+
+  test("accepts mailto links and an explicit button icon", () => {
+    const cfg = parseConfig(`${minimal}links: [{ label: Email, url: "mailto:a@b.dev" }, { label: Site, url: "https://x.dev", icon: resume }]`);
+    expect(cfg.links[0]!.url).toBe("mailto:a@b.dev");
+    expect(cfg.links[1]!.icon).toBe("resume");
+    expect(() => parseConfig(`${minimal}links: [{ label: x, url: "https://x.dev", icon: rocket }]`)).toThrow(/icon/);
   });
 
   test("the example profile is valid", () => {
@@ -47,7 +55,7 @@ describe("parseConfig", () => {
     ["malformed repo", minimal.replace("someone/thing", "not a repo"), /owner\/name/],
     ["unknown field (typo)", minimal.replace("category: tools", "category: tools\n    teir: featured"), /teir/],
     ["unknown stat token", `${minimal}stats: [{ value: "{stars}", label: x }]`, /unknown token/],
-    ["javascript: URL", `${minimal}links: [{ label: x, url: "javascript:alert(1)" }]`, /http\(s\) URL/],
+    ["javascript: URL", `${minimal}links: [{ label: x, url: "javascript:alert(1)" }]`, /http\(s\) or mailto: URL/],
     ["duplicate project", `${minimal}  - repo: Someone/Thing\n    category: tools\n`, /duplicate of projects\[0\]/],
     ["over-long summary", minimal.replace("category: tools", `category: tools\n    summary: ${"x".repeat(200)}`), /summary/],
     ["invalid YAML", "login: [unclosed", /not valid YAML/],

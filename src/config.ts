@@ -7,8 +7,8 @@ import { z } from "zod";
 const url = z
   .string()
   .min(1)
-  .refine((u) => /^https?:\/\//.test(u) || !/^[a-z][a-z0-9+.-]*:/i.test(u), {
-    message: "must be an http(s) URL or a relative path",
+  .refine((u) => /^(https?:\/\/|mailto:)/i.test(u) || !/^[a-z][a-z0-9+.-]*:/i.test(u), {
+    message: "must be an http(s) or mailto: URL, or a relative path",
   });
 
 export const LinkSchema = z.object({
@@ -32,10 +32,10 @@ export const ProjectSchema = z
     tier: z
       .enum(["featured", "more"])
       .default("more")
-      .describe("featured: full card. more: compact grid. Both appear in the galaxy."),
+      .describe("featured: taller tile under Featured work, with notes in the shared drawer. more: tile under Also built."),
     lang: z.string().optional().describe("Main language (star colour). Defaults to the repo's primary language."),
     summary: z.string().max(110).optional().describe("One line. Defaults to the repo description."),
-    description: z.string().max(260).optional().describe("Two or three lines for featured cards."),
+    description: z.string().max(260).optional().describe("Two or three lines for featured tiles."),
     stack: z.array(z.string().min(1).max(24)).max(12).optional().describe("Defaults to repo languages and topics."),
     links: z
       .array(LinkSchema)
@@ -46,7 +46,7 @@ export const ProjectSchema = z
       .string()
       .max(1500)
       .optional()
-      .describe("Markdown for the collapsible drawer under a featured card: highlights, what's next."),
+      .describe("Markdown for this project's part of the drawer under the featured tiles: highlights, what's next."),
   })
   .strict()
   .refine((p) => p.repo || p.name, { message: "needs a repo or a name" });

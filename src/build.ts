@@ -78,19 +78,20 @@ export function plan(p: Profile, gh: GithubData | null, extras: Extras = { visit
     const name = add(`rule-${num}`, (t) => rule(num, title, t, note));
     blocks.push({ kind: "image", img: { name, alt: title, width: "100%" }, spaced: true });
   };
-  /** Two-per-row project tiles, each linked to its project. */
-  const tiles = (projects: Project[], prefix: string, isFeatured: boolean) =>
-    blocks.push({
-      kind: "row",
-      imgs: projects.map((proj) => ({
+  /** Two-per-row project tiles, each linked to its project; an odd last tile is centred. */
+  const tiles = (projects: Project[], prefix: string, isFeatured: boolean) => {
+    const imgs = projects.map((proj) => ({
         name: add(`${prefix}-${slug(proj.name)}`, (t) =>
           tile(proj, t, { featured: isFeatured, category: p.categories.find((c) => c.id === proj.category) }),
         ),
         alt: `${proj.name}: ${isFeatured ? (proj.description ?? proj.summary) : proj.summary}`,
         href: proj.links[0]?.url,
         width: "49.5%",
-      })),
-    });
+      }));
+    const even = imgs.length - (imgs.length % 2);
+    if (even) blocks.push({ kind: "row", imgs: imgs.slice(0, even) });
+    if (even < imgs.length) blocks.push({ kind: "row", align: "center", imgs: imgs.slice(even) });
+  };
 
   blocks.push({
     kind: "image",
@@ -123,6 +124,18 @@ export function plan(p: Profile, gh: GithubData | null, extras: Extras = { visit
     blocks.push({
       kind: "image",
       img: { name: add("galaxy", (t) => galaxy(p, t)), alt: `Project galaxy: ${p.projects.map((x) => x.name).join(", ")}`, width: "100%" },
+    });
+    // The galaxy is one image, so a pill per star makes each project clickable.
+    blocks.push({
+      kind: "row",
+      align: "center",
+      imgs: [...featured, ...extra].map((proj) => ({
+        name: add(`star-${slug(proj.name)}`, (t) =>
+          pill(proj.name, t, { dot: langColor(proj.lang, t), bright: proj.tier === "featured", arrow: true }),
+        ),
+        alt: `${proj.name}: ${proj.summary}`,
+        href: proj.links[0]?.url,
+      })),
     });
   }
 

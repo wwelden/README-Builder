@@ -138,7 +138,7 @@
           },
           "tier": {
             "default": "more",
-            "description": "featured: full card. more: compact grid. Both appear in the galaxy.",
+            "description": "featured: taller tile under Featured work, with notes in the shared drawer. more: tile under Also built.",
             "type": "string",
             "enum": [
               "featured",
@@ -155,7 +155,7 @@
             "maxLength": 110
           },
           "description": {
-            "description": "Two or three lines for featured cards.",
+            "description": "Two or three lines for featured tiles.",
             "type": "string",
             "maxLength": 260
           },
@@ -204,7 +204,7 @@
             }
           },
           "details": {
-            "description": "Markdown for the collapsible drawer under a featured card: highlights, what's next.",
+            "description": "Markdown for this project's part of the drawer under the featured tiles: highlights, what's next.",
             "type": "string",
             "maxLength": 1500
           }

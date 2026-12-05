@@ -5,6 +5,8 @@ import type { Category, Project } from "../types";
 /** Half of the 880 canvas, so two tiles side by side match the full-width sections' scale. */
 export const CELL_W = 440;
 const INSET = 8;
+/** Widest the top-right link label may be; text sharing its row stops short of it. */
+const CTA_W = 130;
 
 /**
  * A project tile; the README lays these out two per row, each linked to its project.
@@ -26,7 +28,7 @@ export function tile(p: Project, t: Theme, opts: { featured?: boolean; category?
   const lines = clampLines(wrap(featured ? (p.description ?? p.summary) : p.summary, w - 36, textSize), featured ? 3 : 2);
 
   const kicker = featured
-    ? text(x + 18, y + 26, fit([opts.category?.name, p.lang].filter(Boolean).join("  ·  ").toUpperCase(), w - 150, 10, true), {
+    ? text(x + 18, y + 26, fit([opts.category?.name, p.lang].filter(Boolean).join("  ·  ").toUpperCase(), w - 36 - CTA_W - 12, 10, true), {
         size: 10,
         fill: t.accent,
         mono: true,
@@ -34,7 +36,7 @@ export function tile(p: Project, t: Theme, opts: { featured?: boolean; category?
       })
     : "";
   const cta = link
-    ? text(x + w - 18, y + (featured ? 26 : 31), fit(`${link.label} ↗`.toUpperCase(), 130, 10.5, true), {
+    ? text(x + w - 18, y + (featured ? 26 : 31), fit(`${link.label} ↗`.toUpperCase(), CTA_W, 10.5, true), {
         size: 10.5,
         fill: t.accent2,
         mono: true,
@@ -51,7 +53,7 @@ export function tile(p: Project, t: Theme, opts: { featured?: boolean; category?
     edge +
     kicker +
     `<circle cx="${x + 22}" cy="${y + top + 27}" r="4.5" fill="${color}"/>` +
-    text(x + 36, y + top + 32, fit(p.name, w - (featured ? 60 : 160), 17), { size: 17, weight: 700, fill: t.text }) +
+    text(x + 36, y + top + 32, fit(p.name, featured ? w - 60 : w - 36 - CTA_W - 18, 17), { size: 17, weight: 700, fill: t.text }) +
     cta +
     lines.map((l, j) => text(x + 18, y + top + 57 + j * 19, l, { size: textSize, fill: t.muted })).join("") +
     text(x + 18, y + h - 15, fit(p.stack.join(" · "), w - 36, 10.5, true), { size: 10.5, fill: t.faint, mono: true });

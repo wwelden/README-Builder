@@ -11,11 +11,13 @@ const H = 48;
 /** Pick an icon from the link itself when the profile doesn't name one. */
 export function inferIcon(link: Link): Icon {
   const url = link.url.toLowerCase();
+  const path = url.replace(/[?#].*$/, "");
   const label = link.label.toLowerCase();
-  if (url.includes("linkedin.com")) return "linkedin";
-  if (url.includes("github.com")) return "github";
-  if (url.startsWith("mailto:") || label.includes("email")) return "mail";
-  if (url.endsWith(".pdf") || label.includes("resume") || label.includes("cv")) return "resume";
+  const host = /^https?:\/\/([^/?#]+)/.exec(url)?.[1] ?? "";
+  if (/(^|\.)linkedin\.com$/.test(host)) return "linkedin";
+  if (/(^|\.)github\.com$/.test(host)) return "github";
+  if (url.startsWith("mailto:") || /\be-?mail\b/.test(label)) return "mail";
+  if (path.endsWith(".pdf") || /\b(r[eé]sum[eé]|cv)\b/.test(label)) return "resume";
   return "globe";
 }
 
@@ -54,7 +56,8 @@ function icon(kind: Icon, x: number, y: number, t: Theme): string {
 /** A labelled button with an icon, for the profile links under the title card. */
 export function button(link: Link & { icon?: Icon }, t: Theme): string {
   const kind = link.icon ?? inferIcon(link);
-  const labelW = W - 64;
+  // Stop short of the arrow at the right edge.
+  const labelW = W - 54 - 36;
   const body =
     `<rect x=".75" y=".75" width="${W - 1.5}" height="${H - 1.5}" rx="12" fill="${t.panel}" stroke="${t.edge}" stroke-width="1.5"/>` +
     icon(kind, 22, 14, t) +

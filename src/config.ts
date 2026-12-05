@@ -86,6 +86,11 @@ export const ConfigSchema = z
         title: z.string().max(40).default("Guestbook"),
         max: z.number().int().min(1).max(48).default(24),
         cta: z.string().max(30).default("✦ Leave a star"),
+        repo: z
+          .string()
+          .regex(/^[\w.-]+\/[\w.-]+$/, "must look like owner/name")
+          .optional()
+          .describe("Repo whose issues are the guestbook. Defaults to <login>/<login>."),
       })
       .optional()
       .describe("Visitors sign by opening a prefilled issue; needs the guestbook workflow in the profile repo."),

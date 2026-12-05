@@ -148,7 +148,7 @@ export function plan(p: Profile, gh: GithubData | null, extras: Extras = { visit
   if (p.guestbook) {
     const g = p.guestbook;
     heading(g.title);
-    const repo = `${p.login}/${p.login}`;
+    const repo = g.repo ?? `${p.login}/${p.login}`;
     blocks.push({
       kind: "image",
       img: {

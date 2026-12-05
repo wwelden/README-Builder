@@ -259,6 +259,11 @@
           "default": "✦ Leave a star",
           "type": "string",
           "maxLength": 30
+        },
+        "repo": {
+          "description": "Repo whose issues are the guestbook. Defaults to <login>/<login>.",
+          "type": "string",
+          "pattern": "^[\\w.-]+\\/[\\w.-]+$"
         }
       }
     },

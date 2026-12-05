@@ -91,7 +91,7 @@ export interface Profile {
   categories: Category[];
   projects: Project[];
   skills: { group: string; items: Skill[]; colored?: boolean }[];
-  guestbook?: { title: string; max: number; cta: string };
+  guestbook?: { title: string; max: number; cta: string; repo?: string };
   /** Section titles, in README order. */
   sections: {
     galaxy: string;

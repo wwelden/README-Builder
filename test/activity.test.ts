@@ -37,11 +37,14 @@ test("reports recent repos, marks the listed ones, and flags archived and missin
       repo("me/old", { archived: true }),
       repo("me/me", { pushed_at: "2026-12-01T00:00:00Z" }),
       repo("me/quiet"),
+      repo("me/empty", { created_at: "2026-11-30T00:00:00Z", pushed_at: null }),
     ],
     new Date("2026-12-04T00:00:00Z"),
     30,
   );
-  expect(report.active.map((r) => r.repo)).toEqual(["me/listed", "me/new-thing"]);
+  expect(report.active.map((r) => r.repo)).toEqual(["me/empty", "me/listed", "me/new-thing"]);
+  expect(report.active[0]!.pushedAt).toBe("2026-11-30T00:00:00Z");
+  report.active.shift();
   expect(report.active[0]!.inProfile).toEqual({ tier: "featured", category: "a" });
   expect(report.active[1]!.inProfile).toBeNull();
   expect(report.active[1]!.homepage).toBe("https://x.dev");

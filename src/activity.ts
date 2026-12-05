@@ -35,7 +35,8 @@ interface RestRepo {
   language: string | null;
   topics?: string[];
   created_at: string;
-  pushed_at: string;
+  /** Null for a repo that was created but never pushed. */
+  pushed_at: string | null;
   stargazers_count: number;
   fork: boolean;
   archived: boolean;
@@ -53,7 +54,7 @@ export function summarize(cfg: Config, repos: RestRepo[], now: Date, days: numbe
       language: r.language,
       topics: r.topics ?? [],
       createdAt: r.created_at,
-      pushedAt: r.pushed_at,
+      pushedAt: r.pushed_at ?? r.created_at,
       stars: r.stargazers_count,
       fork: r.fork,
       archived: r.archived,
@@ -65,9 +66,9 @@ export function summarize(cfg: Config, repos: RestRepo[], now: Date, days: numbe
   return {
     since,
     active: repos
-      .filter((r) => r.pushed_at >= since || r.created_at >= since)
+      .filter((r) => (r.pushed_at ?? r.created_at) >= since || r.created_at >= since)
       .filter((r) => r.full_name.toLowerCase() !== `${owner}/${owner}`)
-      .sort((a, b) => b.pushed_at.localeCompare(a.pushed_at))
+      .sort((a, b) => (b.pushed_at ?? b.created_at).localeCompare(a.pushed_at ?? a.created_at))
       .map(toActivity),
     archived: [...listed.keys()].filter((k) => byName.get(k)?.archived).map((k) => byName.get(k)!.full_name),
     notPublic: [...listed.entries()]

@@ -1,7 +1,7 @@
 import { esc } from "./svg";
 import type { Link } from "./types";
 
-/** One SVG asset in the README, with dark and light files `<name>-dark.svg` / `<name>-light.svg`. */
+/** One SVG asset in the README, with dark and light files named by `assetFile` (`<name>-<mode>.<hash>.svg`). */
 export interface Img {
   name: string;
   alt: string;
@@ -21,15 +21,23 @@ export type Block =
 export interface ReadmeOpts {
   /** Prefix for image URLs, e.g. "assets/" or an absolute raw.githubusercontent.com URL. */
   assetBase: string;
-  /** Per-asset cache-busting version, keyed by file name. */
+  /**
+   * Content hash per asset, keyed by "<name>-<mode>.svg". A hashed asset is written and linked as
+   * "<name>-<mode>.<hash>.svg": raw.githubusercontent.com caches by path for five minutes and
+   * ignores query strings, so only a new path guarantees viewers see a rebuild right away.
+   */
   versions: Record<string, string>;
   footer: string;
 }
 
+/** File name of an asset, with its content hash when it has one. */
+export function assetFile(name: string, mode: "dark" | "light", versions: Record<string, string>): string {
+  const v = versions[`${name}-${mode}.svg`];
+  return v ? `${name}-${mode}.${v}.svg` : `${name}-${mode}.svg`;
+}
+
 function src(name: string, mode: "dark" | "light", o: ReadmeOpts): string {
-  const file = `${name}-${mode}.svg`;
-  const v = o.versions[file];
-  return `${o.assetBase}${file}${v ? `?v=${v}` : ""}`;
+  return `${o.assetBase}${assetFile(name, mode, o.versions)}`;
 }
 
 export function linkLine(links: Link[]): string {
@@ -64,9 +72,9 @@ export function renderReadme(blocks: Block[], o: ReadmeOpts): string {
 }
 
 /** A GitHub-ish page showing the README in dark and light side by side, using local assets. */
-export function renderPreview(blocks: Block[], footer: string): string {
+export function renderPreview(blocks: Block[], footer: string, versions: Record<string, string>): string {
   const img = (i: Img, mode: "dark" | "light") => {
-    const tag = `<img src="assets/${i.name}-${mode}.svg" alt="${esc(i.alt)}"${i.width ? ` style="width:${esc(i.width)}"` : ""}>`;
+    const tag = `<img src="assets/${esc(assetFile(i.name, mode, versions))}" alt="${esc(i.alt)}"${i.width ? ` style="width:${esc(i.width)}"` : ""}>`;
     return i.href ? `<a href="${esc(i.href)}">${tag}</a>` : tag;
   };
   const column = (mode: "dark" | "light") => {

@@ -91,6 +91,7 @@ export interface Profile {
   categories: Category[];
   projects: Project[];
   skills: { group: string; items: Skill[]; colored?: boolean }[];
+  guestbook?: { title: string; max: number; cta: string };
   /** Section titles, in README order. */
   sections: {
     galaxy: string;
@@ -99,4 +100,16 @@ export interface Profile {
     sky: string;
     skills: string;
   };
+}
+
+export interface Visitor {
+  login: string;
+  /** ISO time they signed. */
+  at: string;
+}
+
+/** Data that isn't part of the profile file but feeds sections. */
+export interface Extras {
+  visitors: Visitor[];
+  avatars: Record<string, string>;
 }

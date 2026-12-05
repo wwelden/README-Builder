@@ -3,12 +3,14 @@
 //
 //   build   --config profile.yaml --out .  [--offline] [--preview] [--asset-base URL]
 //   check   --config profile.yaml          validate and print the resolved projects (no writes)
+//   guestbook --config profile.yaml [--repo owner/name]   turn open "✦ star" issues into visitors
 //   schema                                  print the profile JSON Schema
 
 import { parseArgs } from "node:util";
 import { build } from "./build";
 import { ConfigError, jsonSchema, loadConfig } from "./config";
-import { loadGithub } from "./github";
+import { findToken, loadGithub } from "./github";
+import { syncGuestbook } from "./guestbook";
 import { resolveProfile } from "./resolve";
 import { dirname, join } from "node:path";
 
@@ -23,6 +25,7 @@ const { positionals, values } = parseArgs({
     preview: { type: "boolean", default: false },
     "asset-base": { type: "string" },
     strict: { type: "boolean", default: false },
+    repo: { type: "string" },
   },
 });
 
@@ -72,10 +75,22 @@ try {
     );
     console.log(`OK: ${profile.projects.length} projects, GitHub data ${gh.source}`);
     report([...gh.warnings, ...warnings]);
+  } else if (command === "guestbook") {
+    const cfg = await loadConfig(values.config!);
+    const token = await findToken();
+    if (!token) throw new ConfigError("guestbook needs a GitHub token with issues: write");
+    const repo = values.repo ?? `${cfg.login}/${cfg.login}`;
+    const { added } = await syncGuestbook({
+      repo,
+      owner: cfg.login,
+      token,
+      visitorsPath: join(dirname(values.config!), "data", "visitors.json"),
+    });
+    console.log(added.length ? `Added ${added.join(", ")}` : "No new visitors");
   } else if (command === "schema") {
     console.log(JSON.stringify(jsonSchema(), null, 2));
   } else {
-    console.error(`unknown command "${command}"; use build, check or schema`);
+    console.error(`unknown command "${command}"; use build, check, guestbook or schema`);
     process.exit(2);
   }
 } catch (err) {

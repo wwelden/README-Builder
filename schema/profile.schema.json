@@ -175,6 +175,11 @@
                 "url"
               ]
             }
+          },
+          "details": {
+            "description": "Markdown for the collapsible drawer under a featured card: highlights, what's next.",
+            "type": "string",
+            "maxLength": 1500
           }
         },
         "required": [
@@ -197,12 +202,35 @@
           "items": {
             "type": "array",
             "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 24
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 24
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 24
+                    },
+                    "url": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "url"
+                  ]
+                }
+              ]
             }
           },
           "colored": {
+            "description": "Language group: dots in language colours, links filter your repos.",
             "type": "boolean"
           }
         },
@@ -210,6 +238,28 @@
           "group",
           "items"
         ]
+      }
+    },
+    "guestbook": {
+      "description": "Visitors sign by opening a prefilled issue; needs the guestbook workflow in the profile repo.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "default": "Guestbook",
+          "type": "string",
+          "maxLength": 40
+        },
+        "max": {
+          "default": 24,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 48
+        },
+        "cta": {
+          "default": "✦ Leave a star",
+          "type": "string",
+          "maxLength": 30
+        }
       }
     },
     "sections": {

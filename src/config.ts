@@ -81,6 +81,14 @@ export const ConfigSchema = z
         }),
       )
       .default([]),
+    guestbook: z
+      .object({
+        title: z.string().max(40).default("Guestbook"),
+        max: z.number().int().min(1).max(48).default(24),
+        cta: z.string().max(30).default("✦ Leave a star"),
+      })
+      .optional()
+      .describe("Visitors sign by opening a prefilled issue; needs the guestbook workflow in the profile repo."),
     sections: z
       .object({
         galaxy: z.string().default("Project galaxy"),

@@ -14,7 +14,9 @@ import { sky } from "./sections/sky";
 import { shortDate } from "./stats";
 import { esc, textWidth } from "./svg";
 import { langColor, themes, type Theme } from "./theme";
-import type { GithubData, Profile, Project } from "./types";
+import { fetchAvatars, readVisitors, signUrl } from "./guestbook";
+import { guestbook } from "./sections/guestbook";
+import type { Extras, GithubData, Profile, Project } from "./types";
 
 /** One SVG asset, rendered once per theme. */
 export interface Asset {
@@ -56,7 +58,7 @@ export function detailsBody(p: Project): string {
  * The README, top to bottom. Every project, skill and section image links somewhere: a README
  * image can carry only one link, so anything individually clickable is its own image.
  */
-export function plan(p: Profile, gh: GithubData | null): Plan {
+export function plan(p: Profile, gh: GithubData | null, extras: Extras = { visitors: [], avatars: {} }): Plan {
   const featured = p.projects.filter((x) => x.tier === "featured");
   const extra = p.projects.filter((x) => x.tier === "more");
   const assets: Asset[] = [];
@@ -143,6 +145,26 @@ export function plan(p: Profile, gh: GithubData | null): Plan {
     });
   }
 
+  if (p.guestbook) {
+    const g = p.guestbook;
+    heading(g.title);
+    const repo = `${p.login}/${p.login}`;
+    blocks.push({
+      kind: "image",
+      img: {
+        name: add("guestbook", (t) => guestbook(extras.visitors, extras.avatars, g.max, t)),
+        alt: extras.visitors.length ? `Guestbook: ${extras.visitors.slice(0, g.max).map((v) => v.login).join(", ")}` : "Guestbook",
+        href: signUrl(repo),
+        width: "100%",
+      },
+    });
+    blocks.push({
+      kind: "row",
+      align: "center",
+      imgs: [{ name: add("guestbook-cta", (t) => pill(g.cta, t, { bright: true, arrow: true })), alt: g.cta, href: signUrl(repo) }],
+    });
+  }
+
   if (p.skills.length) {
     heading(p.sections.skills);
     const labelW = Math.max(...p.skills.map((g) => textWidth(g.group.toUpperCase(), 10.5, true))) + 24;
@@ -196,7 +218,9 @@ export async function build(o: BuildOpts): Promise<{ warnings: string[]; files: 
   await rm(assets, { recursive: true, force: true });
   await mkdir(assets, { recursive: true });
 
-  const { assets: list, blocks } = plan(profile, gh.data);
+  const visitors = cfg.guestbook ? await readVisitors(join(dirname(o.configPath), "data", "visitors.json")) : [];
+  const avatars = o.offline ? {} : await fetchAvatars(visitors.slice(0, cfg.guestbook?.max ?? 0));
+  const { assets: list, blocks } = plan(profile, gh.data, { visitors, avatars });
   const versions: Record<string, string> = {};
   for (const a of list) {
     for (const mode of ["dark", "light"] as const) {

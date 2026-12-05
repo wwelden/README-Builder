@@ -4,6 +4,7 @@
 //   build   --config profile.yaml --out .  [--offline] [--preview] [--asset-base URL]
 //   check   --config profile.yaml          validate and print the resolved projects (no writes)
 //   guestbook --config profile.yaml [--repo owner/name]   turn open "✦ star" issues into visitors
+//   activity  --config profile.yaml [--days 30]          repos pushed/created lately vs. the profile (JSON)
 //   schema                                  print the profile JSON Schema
 
 import { parseArgs } from "node:util";
@@ -11,6 +12,7 @@ import { build } from "./build";
 import { ConfigError, jsonSchema, loadConfig } from "./config";
 import { findToken, loadGithub } from "./github";
 import { syncGuestbook } from "./guestbook";
+import { fetchRepos, summarize } from "./activity";
 import { resolveProfile } from "./resolve";
 import { dirname, join } from "node:path";
 
@@ -26,6 +28,7 @@ const { positionals, values } = parseArgs({
     "asset-base": { type: "string" },
     strict: { type: "boolean", default: false },
     repo: { type: "string" },
+    days: { type: "string", default: "30" },
   },
 });
 
@@ -87,10 +90,14 @@ try {
       visitorsPath: join(dirname(values.config!), "data", "visitors.json"),
     });
     console.log(added.length ? `Added ${added.join(", ")}` : "No new visitors");
+  } else if (command === "activity") {
+    const cfg = await loadConfig(values.config!);
+    const repos = await fetchRepos(cfg.login, await findToken());
+    console.log(JSON.stringify(summarize(cfg, repos, new Date(), Number(values.days)), null, 2));
   } else if (command === "schema") {
     console.log(JSON.stringify(jsonSchema(), null, 2));
   } else {
-    console.error(`unknown command "${command}"; use build, check, guestbook or schema`);
+    console.error(`unknown command "${command}"; use build, check, activity, guestbook or schema`);
     process.exit(2);
   }
 } catch (err) {

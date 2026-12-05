@@ -72,7 +72,7 @@ own image.
 | --- | --- | --- |
 | `hero` | Name, headline, status, avatar with orbit, stats | First profile link |
 | `link-*` | One centred icon button per profile link | That link |
-| `contributions` | The last year of contributions drawn like GitHub's graph, busiest days ringed, with streaks | Your repos, recently updated first |
+| `contributions` | The last year of contributions drawn like GitHub's graph, with a shimmer sweeping across the cells and streak stats below | Your repos, recently updated first |
 | `galaxy` | Optional (`galaxy: true`): every project as a star in constellations by category | |
 | `project-*` | Two-per-row tiles for featured projects, then one `<details>` drawer covering them all (notes, stack, links, last push) | The project's first link |
 | `skill-*` | One pill per skill, in the Toolkit section | Your repos in that language, or a search of them |

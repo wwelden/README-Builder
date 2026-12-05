@@ -1,7 +1,7 @@
 import { monthName, shortDate, streaks } from "../stats";
 import { doc, r, text } from "../svg";
 import type { Theme } from "../theme";
-import type { ContributionDay, GithubData } from "../types";
+import type { GithubData } from "../types";
 
 const W = 880;
 const LEFT = 58;
@@ -17,29 +17,14 @@ export const GITHUB_GREENS = {
   light: ["#eff2f5", "#aceebb", "#4ac26b", "#2da44e", "#116329"],
 } as const;
 
-/** Grid position of a date: Sunday-first week number and weekday. */
-function cellOf(date: string): { week: number; dow: number } {
-  const day = Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000) + 4; // 1970-01-01 was a Thursday
-  return { week: Math.floor(day / 7), dow: day % 7 };
-}
+/** Width of the band of light that sweeps across the grid. */
+const SWEEP = 170;
 
 /**
- * The busiest days, for the highlight rings. Ties keep calendar order, and a day touching one
- * already picked is skipped so rings never overlap.
+ * The contribution calendar drawn like GitHub's. A soft band of light sweeps across the cells
+ * every few seconds: a gradient rect slides under a mask cut to the cell shapes, so the shimmer
+ * only touches the squares (and only days that exist), never the gaps between them.
  */
-export function busiest(days: ContributionDay[], n: number): ContributionDay[] {
-  const picked: { day: ContributionDay; week: number; dow: number }[] = [];
-  const sorted = days.filter((d) => d.count > 0).sort((a, b) => b.count - a.count || a.date.localeCompare(b.date));
-  for (const day of sorted) {
-    if (picked.length >= n) break;
-    const c = cellOf(day.date);
-    if (picked.some((p) => Math.abs(p.week - c.week) <= 1 && Math.abs(p.dow - c.dow) <= 1)) continue;
-    picked.push({ day, ...c });
-  }
-  return picked.map((p) => p.day);
-}
-
-/** The contribution calendar drawn like GitHub's, with the busiest days ringed. */
 export function contributions(gh: GithubData, t: Theme): string {
   const greens = GITHUB_GREENS[t.mode];
   const weeks = gh.weeks.slice(-COLS);
@@ -47,27 +32,47 @@ export function contributions(gh: GithubData, t: Theme): string {
   const gridBottom = GRID_TOP + 7 * PITCH;
   const statsTop = gridBottom + 30;
   const H = statsTop + 64;
-  const highlight = new Set(busiest(weeks.flat(), 6).map((d) => d.date));
+  const gridW = weeks.length * PITCH;
+  const gridH = 7 * PITCH;
 
   const cells: string[] = [];
-  const rings: string[] = [];
+  const missing: string[] = [];
   weeks.forEach((week, wi) => {
+    const present = new Set<number>();
     for (const day of week) {
       // A partial first week starts mid-column; place days by weekday, not array index.
       const dow = new Date(`${day.date}T00:00:00Z`).getUTCDay();
       const x = LEFT + wi * PITCH;
       const y = GRID_TOP + dow * PITCH;
       const lv = Math.max(0, Math.min(4, day.level));
+      present.add(dow);
       cells.push(`<rect x="${r(x)}" y="${r(y)}" width="${r(CELL)}" height="${r(CELL)}" rx="2.5" fill="${greens[lv]}"/>`);
-      if (highlight.has(day.date)) {
-        const cx = x + CELL / 2;
-        const cy = y + CELL / 2;
-        rings.push(
-          `<circle cx="${r(cx)}" cy="${r(cy)}" r="${r(CELL * 0.95)}" fill="none" stroke="${greens[4]}" stroke-width="1.6" opacity=".85" class="tw" style="animation-delay:${r((wi % 8) / 2)}s"/>`,
-        );
+    }
+    // Days not in the calendar yet (the current week) are cut out of the shimmer mask.
+    for (let dow = 0; dow < 7; dow++) {
+      if (!present.has(dow)) {
+        missing.push(`<rect x="${r(LEFT + wi * PITCH - 1)}" y="${r(GRID_TOP + dow * PITCH - 1)}" width="${r(PITCH)}" height="${r(PITCH)}" fill="#000"/>`);
       }
     }
   });
+
+  // A green glow rather than white, so the sweep brightens the greens instead of washing them out.
+  const [shineColor, shine] = t.mode === "dark" ? ["#7ee787", 0.5] : ["#2da44e", 0.38];
+  const defs =
+    // Unrounded pitch: a rounded tile would drift about 1px off the cells by the last column.
+    `<pattern id="cell" patternUnits="userSpaceOnUse" x="${LEFT}" y="${GRID_TOP}" width="${PITCH.toFixed(4)}" height="${PITCH.toFixed(4)}">` +
+    `<rect width="${CELL.toFixed(4)}" height="${CELL.toFixed(4)}" rx="2.5" fill="#fff"/></pattern>` +
+    `<mask id="cells" maskUnits="userSpaceOnUse" x="${LEFT}" y="${GRID_TOP}" width="${r(gridW)}" height="${r(gridH)}">` +
+    `<rect x="${LEFT}" y="${GRID_TOP}" width="${r(gridW)}" height="${r(gridH)}" fill="url(#cell)"/>${missing.join("")}</mask>` +
+    `<linearGradient id="shine" x1="0" y1="0" x2="1" y2=".35">` +
+    `<stop offset="0" stop-color="${shineColor}" stop-opacity="0"/><stop offset=".5" stop-color="${shineColor}" stop-opacity="${shine}"/>` +
+    `<stop offset="1" stop-color="${shineColor}" stop-opacity="0"/></linearGradient>`;
+  const sweep =
+    `<g mask="url(#cells)"><rect class="sweep" x="${LEFT - SWEEP}" y="${GRID_TOP}" width="${SWEEP}" height="${r(gridH)}" fill="url(#shine)"/></g>`;
+  const style =
+    `.sweep{animation:sweep 7s ease-in-out infinite}` +
+    `@keyframes sweep{0%{transform:translateX(0)}55%,100%{transform:translateX(${r(gridW + SWEEP)}px)}}` +
+    `@media (prefers-reduced-motion:reduce){.sweep{animation:none}}`;
 
   // Month labels above the first column of each month, like GitHub.
   const months: string[] = [];
@@ -123,7 +128,7 @@ export function contributions(gh: GithubData, t: Theme): string {
     months.join("") +
     days +
     cells.join("") +
-    rings.join("") +
+    sweep +
     statSvg;
 
   return doc({
@@ -132,5 +137,7 @@ export function contributions(gh: GithubData, t: Theme): string {
     label: `${gh.totalContributions} contributions in the last year. Longest streak ${s.longest} days, current streak ${s.current} days.`,
     theme: t,
     body,
+    defs,
+    style,
   });
 }

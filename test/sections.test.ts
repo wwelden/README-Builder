@@ -150,6 +150,8 @@ describe("link buttons", () => {
     expect(inferIcon({ label: "Resume", url: "Welden_Resume.pdf" })).toBe("resume");
     expect(inferIcon({ label: "Portfolio", url: "https://wwelden.dev" })).toBe("globe");
     expect(inferIcon({ label: "Email", url: "mailto:a@b.c" })).toBe("mail");
+    expect(inferIcon({ label: "X", url: "https://x.com/WweldenDev" })).toBe("x");
+    expect(inferIcon({ label: "Twitter", url: "https://twitter.com/someone" })).toBe("x");
   });
 
   test("inference matches whole words and ignores query strings", () => {
@@ -157,6 +159,8 @@ describe("link buttons", () => {
     expect(inferIcon({ label: "Download", url: "https://x.dev/me.pdf?v=2" })).toBe("resume");
     expect(inferIcon({ label: "My CV", url: "https://x.dev/cv" })).toBe("resume");
     expect(inferIcon({ label: "Blog", url: "https://notlinkedin.com.evil.dev" })).toBe("globe");
+    expect(inferIcon({ label: "Site", url: "https://x.dev" })).toBe("globe");
+    expect(inferIcon({ label: "Box", url: "https://box.com/x" })).toBe("globe");
   });
 
   test("an explicit icon wins over inference", () => {

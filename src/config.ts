@@ -15,7 +15,7 @@ export const LinkSchema = z.object({
   label: z.string().min(1).max(40),
   url,
   icon: z
-    .enum(["linkedin", "globe", "resume", "github", "mail"])
+    .enum(["linkedin", "globe", "resume", "github", "mail", "x"])
     .optional()
     .describe("Icon for profile link buttons. Inferred from the URL when omitted."),
 });

@@ -160,7 +160,7 @@ describe("link buttons", () => {
     expect(inferIcon({ label: "My CV", url: "https://x.dev/cv" })).toBe("resume");
     expect(inferIcon({ label: "Blog", url: "https://notlinkedin.com.evil.dev" })).toBe("globe");
     expect(inferIcon({ label: "Site", url: "https://x.dev" })).toBe("globe");
-    expect(inferIcon({ label: "Box", url: "https://box.com/x" })).toBe("globe");
+    expect(inferIcon({ label: "Twitter", url: "https://mobile.twitter.com/someone" })).toBe("x");
   });
 
   test("an explicit icon wins over inference", () => {

@@ -2,7 +2,7 @@ import { doc, fit, text } from "../svg";
 import type { Theme } from "../theme";
 import type { Link } from "../types";
 
-export const ICONS = ["linkedin", "globe", "resume", "github", "mail"] as const;
+export const ICONS = ["linkedin", "globe", "resume", "github", "mail", "x"] as const;
 export type Icon = (typeof ICONS)[number];
 
 const W = 196;
@@ -16,6 +16,7 @@ export function inferIcon(link: Link): Icon {
   const host = /^https?:\/\/([^/?#]+)/.exec(url)?.[1] ?? "";
   if (/(^|\.)linkedin\.com$/.test(host)) return "linkedin";
   if (/(^|\.)github\.com$/.test(host)) return "github";
+  if (/(^|\.)(x|twitter)\.com$/.test(host)) return "x";
   if (url.startsWith("mailto:") || /\be-?mail\b/.test(label)) return "mail";
   if (path.endsWith(".pdf") || /\b(r[eé]sum[eé]|cv)\b/.test(label)) return "resume";
   return "globe";
@@ -43,6 +44,9 @@ function icon(kind: Icon, x: number, y: number, t: Theme): string {
         `<path d="M${x + 4} ${y + 1.5}h8.5l4.5 4.5v12.5H${x + 4}z" ${stroke}/>` +
         `<path d="M${x + 12.5} ${y + 1.5}v4.5h4.5M${x + 7} ${y + 10}h7M${x + 7} ${y + 13.5}h7M${x + 7} ${y + 6.5}h3" ${stroke}/>`
       );
+    case "x":
+      // The X mark, drawn 18px wide in the text colour so it reads on both themes.
+      return `<path transform="translate(${x + 1} ${y + 1}) scale(.75)" fill="${t.text}" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/>`;
     case "mail":
       return `<rect x="${x + 1.5}" y="${y + 4}" width="17" height="12.5" rx="2" ${stroke}/><path d="M${x + 2} ${y + 5}l8 6 8-6" ${stroke}/>`;
     case "github":

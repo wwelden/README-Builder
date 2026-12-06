@@ -2,6 +2,7 @@ export interface Link {
   label: string;
   url: string;
   icon?: "linkedin" | "globe" | "resume" | "github" | "mail" | "x";
+  iconOnly?: boolean;
 }
 
 export interface Category {

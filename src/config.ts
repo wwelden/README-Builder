@@ -21,7 +21,7 @@ export const LinkSchema = z.object({
   iconOnly: z
     .boolean()
     .optional()
-    .describe("Draw the profile link button as just its icon. The label stays as the image's alt text."),
+    .describe("Draw the profile link button with just its icon, centred. The label stays as the image's alt text."),
 });
 
 export const ProjectSchema = z

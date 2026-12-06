@@ -169,9 +169,9 @@ describe("link buttons", () => {
     );
   });
 
-  test("an icon-only button is a square with the label as its accessible name only", () => {
+  test("an icon-only button matches the labelled size, with the label as its accessible name only", () => {
     const svg = button({ label: "X", url: "https://x.com/WweldenDev", iconOnly: true }, themes.dark);
-    expect(svg).toContain('width="48" height="48"');
+    expect(svg).toContain('width="196" height="48"');
     expect(svg).toContain('aria-label="X"');
     expect(svg).not.toContain("<text");
     expect(svg).not.toContain("↗");

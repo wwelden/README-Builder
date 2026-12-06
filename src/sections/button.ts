@@ -61,9 +61,9 @@ function icon(kind: Icon, x: number, y: number, t: Theme): string {
 export function button(link: Link & { icon?: Icon }, t: Theme): string {
   const kind = link.icon ?? inferIcon(link);
   if (link.iconOnly) {
-    // A square tile with the icon centred; the label is only the accessible name.
-    const frame = `<rect x=".75" y=".75" width="${H - 1.5}" height="${H - 1.5}" rx="12" fill="${t.panel}" stroke="${t.edge}" stroke-width="1.5"/>`;
-    return doc({ width: H, height: H, label: link.label, theme: t, body: frame + icon(kind, 14, 14, t), frame: false });
+    // Same size as the labelled buttons, with the icon centred; the label is only the accessible name.
+    const frame = `<rect x=".75" y=".75" width="${W - 1.5}" height="${H - 1.5}" rx="12" fill="${t.panel}" stroke="${t.edge}" stroke-width="1.5"/>`;
+    return doc({ width: W, height: H, label: link.label, theme: t, body: frame + icon(kind, W / 2 - 10, 14, t), frame: false });
   }
   // Stop short of the arrow at the right edge.
   const labelW = W - 54 - 36;

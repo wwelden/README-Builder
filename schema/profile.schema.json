@@ -58,7 +58,7 @@
             ]
           },
           "iconOnly": {
-            "description": "Draw the profile link button as just its icon. The label stays as the image's alt text.",
+            "description": "Draw the profile link button with just its icon, centred. The label stays as the image's alt text.",
             "type": "boolean"
           }
         },
@@ -203,7 +203,7 @@
                   ]
                 },
                 "iconOnly": {
-                  "description": "Draw the profile link button as just its icon. The label stays as the image's alt text.",
+                  "description": "Draw the profile link button with just its icon, centred. The label stays as the image's alt text.",
                   "type": "boolean"
                 }
               },

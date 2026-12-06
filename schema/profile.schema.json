@@ -56,6 +56,10 @@
               "mail",
               "x"
             ]
+          },
+          "iconOnly": {
+            "description": "Draw the profile link button as just its icon. The label stays as the image's alt text.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -197,6 +201,10 @@
                     "mail",
                     "x"
                   ]
+                },
+                "iconOnly": {
+                  "description": "Draw the profile link button as just its icon. The label stays as the image's alt text.",
+                  "type": "boolean"
                 }
               },
               "required": [

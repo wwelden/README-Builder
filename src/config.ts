@@ -18,6 +18,10 @@ export const LinkSchema = z.object({
     .enum(["linkedin", "globe", "resume", "github", "mail", "x"])
     .optional()
     .describe("Icon for profile link buttons. Inferred from the URL when omitted."),
+  iconOnly: z
+    .boolean()
+    .optional()
+    .describe("Draw the profile link button as just its icon. The label stays as the image's alt text."),
 });
 
 export const ProjectSchema = z

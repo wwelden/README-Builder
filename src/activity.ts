@@ -67,7 +67,8 @@ export function summarize(cfg: Config, repos: RestRepo[], now: Date, days: numbe
     since,
     active: repos
       .filter((r) => (r.pushed_at ?? r.created_at) >= since || r.created_at >= since)
-      .filter((r) => r.full_name.toLowerCase() !== `${owner}/${owner}`)
+      // The profile repo itself: <user>/<user>, or <org>/.github for an organization.
+      .filter((r) => ![`${owner}/${owner}`, `${owner}/.github`].includes(r.full_name.toLowerCase()))
       .sort((a, b) => (b.pushed_at ?? b.created_at).localeCompare(a.pushed_at ?? a.created_at))
       .map(toActivity),
     archived: [...listed.keys()].filter((k) => byName.get(k)?.archived).map((k) => byName.get(k)!.full_name),

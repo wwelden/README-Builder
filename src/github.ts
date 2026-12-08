@@ -45,8 +45,8 @@ export function parseCalendar(raw: unknown): { total: number; weeks: Contributio
   if (!owner) throw new Error("GitHub response had no repository owner");
   const cal = owner.contributionsCollection?.contributionCalendar;
   if (!cal) {
-    // A user always has one; without it the response is incomplete and the cache should win.
-    if (owner.__typename === "User") throw new Error("GitHub response had no contribution calendar");
+    // Only organizations lack one; otherwise the response is incomplete and the cache should win.
+    if (owner.__typename !== "Organization") throw new Error("GitHub response had no contribution calendar");
     return null;
   }
   if (!Array.isArray(cal.weeks)) throw new Error("GitHub response had a malformed contribution calendar");

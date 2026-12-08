@@ -134,7 +134,7 @@ export function contributions(gh: GithubData, t: Theme): string {
   return doc({
     width: W,
     height: H,
-    label: `${gh.totalContributions} contributions in the last year. Longest streak ${s.longest} days, current streak ${s.current} days.`,
+    label: `${gh.totalContributions ?? 0} contributions in the last year. Longest streak ${s.longest} days, current streak ${s.current} days.`,
     theme: t,
     body,
     defs,

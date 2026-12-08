@@ -3,6 +3,7 @@ import { buildQuery, fetchGithub, parseCalendar } from "../src/github";
 import { fillStat } from "../src/resolve";
 import { plan } from "../src/build";
 import { hero } from "../src/sections/hero";
+import { contributions } from "../src/sections/contributions";
 import { themes } from "../src/theme";
 import { config, gh, profile } from "./fixture";
 import type { GithubData } from "../src/types";
@@ -27,6 +28,7 @@ describe("organization logins", () => {
     expect(parseCalendar({ data: { repositoryOwner: { __typename: "Organization", avatarUrl: "x" } } })).toBeNull();
     // A user without a calendar is an incomplete response, so the last good cache is kept.
     expect(() => parseCalendar({ data: { repositoryOwner: { __typename: "User", avatarUrl: "x" } } })).toThrow();
+    expect(() => parseCalendar({ data: { repositoryOwner: { avatarUrl: "x" } } })).toThrow();
     expect(() => parseCalendar({ data: { repositoryOwner: null } })).toThrow();
   });
 
@@ -52,6 +54,10 @@ describe("organization logins", () => {
     expect(fillStat("{longestStreak}", config, org)).toBeNull();
     expect(fillStat("{currentStreak}", config, org)).toBeNull();
     expect(fillStat("{publicRepos}", config, org)).toBe("25");
+  });
+
+  test("the graph never says null contributions", () => {
+    expect(contributions({ ...gh, totalContributions: null }, themes.dark)).not.toContain("null");
   });
 
   test("the README drops the graph but keeps the avatar", () => {

@@ -52,3 +52,13 @@ test("reports recent repos, marks the listed ones, and flags archived and missin
   // Someone else's repo isn't expected among my repos, so it isn't reported.
   expect(report.notPublic).toEqual(["me/gone"]);
 });
+
+test("an organization's .github profile repo isn't reported as recent work", () => {
+  const report = summarize(
+    cfg,
+    [repo("me/.github", { pushed_at: "2026-12-01T00:00:00Z" }), repo("me/listed", { pushed_at: "2026-11-28T00:00:00Z" })],
+    new Date("2026-12-04T00:00:00Z"),
+    30,
+  );
+  expect(report.active.map((r) => r.repo)).toEqual(["me/listed"]);
+});

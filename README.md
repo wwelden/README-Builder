@@ -89,9 +89,24 @@ With `guestbook:` in the profile, the README invites visitors to open a prefille
 signing issue, records the author's login in `data/visitors.json`, thanks them and closes the
 issue. It shows logins and avatars only, never issue text, and skips bots and the owner.
 
+## Organizations
+
+`login` can be an organization. It gets its avatar and public repo count, but organizations have
+no followers or contribution calendar, so the graph is left out and stats using `{contributions}`,
+`{longestStreak}`, `{currentStreak}` or `{followers}` are hidden. GitHub shows an organization's
+README from `profile/README.md` in its `.github` repo, so build into that folder and point the
+images there:
+
+```sh
+ORG=your-org
+bun src/cli.ts build --config profile/profile.yaml --out profile \
+  --asset-base "https://raw.githubusercontent.com/$ORG/.github/main/profile/assets/"
+```
+
 ## GitHub data
 
-One GraphQL request fetches the contribution calendar and facts for every listed repo. It needs a
+One GraphQL request fetches the avatar, the contribution calendar (users only) and facts for every
+listed repo. It needs a
 token: `GITHUB_TOKEN` in Actions, or `gh auth token` locally. If the fetch fails, the build uses
 the last good copy in `data/github.json`; if there is none, it drops the contribution graph and any stat
 that needs live data rather than failing. A repo the token can't read is a warning, not an error.

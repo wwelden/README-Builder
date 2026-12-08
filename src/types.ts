@@ -66,8 +66,9 @@ export interface GithubData {
   fetchedAt: string;
   /** Data URI; images inside SVGs must be embedded to show on GitHub. */
   avatar: string | null;
-  totalContributions: number;
-  /** Week columns, Sunday first, as GitHub's calendar returns them. */
+  /** Null for an owner without a contribution calendar (an organization). */
+  totalContributions: number | null;
+  /** Week columns, Sunday first, as GitHub's calendar returns them. Empty without a calendar. */
   weeks: ContributionDay[][];
   publicRepos: number | null;
   followers: number | null;

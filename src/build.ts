@@ -106,8 +106,9 @@ export function plan(p: Profile, gh: GithubData | null, extras: Extras = { visit
     });
   }
 
-  // The contribution graph sits right under the title card, without a heading.
-  if (gh) {
+  // The contribution graph sits right under the title card, without a heading. Organizations
+  // have no calendar, so they get no graph.
+  if (gh && gh.totalContributions !== null && gh.weeks.length) {
     blocks.push({
       kind: "image",
       img: {

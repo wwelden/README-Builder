@@ -119,7 +119,7 @@ export function contributions(gh: GithubData, t: Theme): string {
       .join("");
 
   const body =
-    text(28, 44, `${gh.totalContributions.toLocaleString("en-US")} contributions in the last year`, {
+    text(28, 44, `${(gh.totalContributions ?? 0).toLocaleString("en-US")} contributions in the last year`, {
       size: 15,
       weight: 650,
       fill: t.text,

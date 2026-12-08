@@ -17,8 +17,9 @@ export function buildQuery(repos: string[]): string {
     const [owner, name] = full.split("/");
     return `r${i}: repository(owner:${JSON.stringify(owner)}, name:${JSON.stringify(name)}){${REPO_FIELDS}}`;
   });
-  return `query($login:String!){user(login:$login){avatarUrl(size:240) followers{totalCount} repositories(privacy:PUBLIC){totalCount}
-contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount contributionLevel}}}}}
+  // repositoryOwner resolves users and organizations; only users have followers and a calendar.
+  return `query($login:String!){repositoryOwner(login:$login){avatarUrl(size:240) repositories(privacy:PUBLIC){totalCount}
+... on User{followers{totalCount} contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount contributionLevel}}}}}}
 ${repoParts.join("\n")}}`;
 }
 
@@ -38,9 +39,13 @@ export async function findToken(): Promise<string | null> {
   }
 }
 
-export function parseCalendar(raw: unknown): { total: number; weeks: ContributionDay[][] } {
-  const cal = (raw as any)?.data?.user?.contributionsCollection?.contributionCalendar;
-  if (!cal || !Array.isArray(cal.weeks)) throw new Error("GitHub response had no contribution calendar");
+/** The owner's contribution calendar, or null for an owner without one (an organization). */
+export function parseCalendar(raw: unknown): { total: number; weeks: ContributionDay[][] } | null {
+  const owner = (raw as any)?.data?.repositoryOwner;
+  if (!owner) throw new Error("GitHub response had no repository owner");
+  const cal = owner.contributionsCollection?.contributionCalendar;
+  if (!cal) return null;
+  if (!Array.isArray(cal.weeks)) throw new Error("GitHub response had a malformed contribution calendar");
   const weeks: ContributionDay[][] = cal.weeks.map((w: any) =>
     (w.contributionDays ?? []).map((d: any) => ({
       date: String(d.date),
@@ -82,7 +87,7 @@ async function embedImage(url: string): Promise<string | null> {
 }
 
 /**
- * One GraphQL request for the user's calendar plus facts for every listed repo. A repo the token
+ * One GraphQL request for the owner's avatar and calendar (users only) plus facts for every listed repo. A repo the token
  * can't see (private, renamed, deleted) comes back null with a per-field error; that's reported as
  * a warning, not a failure, so one bad entry never blocks the README.
  */
@@ -98,10 +103,10 @@ export async function fetchGithub(
   });
   if (!res.ok) throw new Error(`GitHub GraphQL returned ${res.status}`);
   const json = (await res.json()) as any;
-  if (!json?.data?.user) {
-    throw new Error(`GitHub GraphQL: ${json?.errors?.[0]?.message ?? "no user in response"}`);
+  if (!json?.data?.repositoryOwner) {
+    throw new Error(`GitHub GraphQL: ${json?.errors?.[0]?.message ?? "no user or organization in response"}`);
   }
-  const { total, weeks } = parseCalendar(json);
+  const calendar = parseCalendar(json);
   const facts: Record<string, RepoFacts> = {};
   const warnings: string[] = [];
   repos.forEach((full, i) => {
@@ -109,16 +114,16 @@ export async function fetchGithub(
     if (parsed) facts[full.toLowerCase()] = parsed;
     else warnings.push(`can't read ${full} (private without access, renamed or deleted); using profile fields only`);
   });
-  const user = json.data.user;
+  const owner = json.data.repositoryOwner;
   return {
     data: {
       login,
       fetchedAt: new Date().toISOString(),
-      avatar: user.avatarUrl ? await embedImage(user.avatarUrl) : null,
-      totalContributions: total,
-      weeks,
-      publicRepos: user.repositories?.totalCount ?? null,
-      followers: user.followers?.totalCount ?? null,
+      avatar: owner.avatarUrl ? await embedImage(owner.avatarUrl) : null,
+      totalContributions: calendar?.total ?? null,
+      weeks: calendar?.weeks ?? [],
+      publicRepos: owner.repositories?.totalCount ?? null,
+      followers: owner.followers?.totalCount ?? null,
       repos: facts,
     },
     warnings,

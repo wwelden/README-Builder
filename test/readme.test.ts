@@ -51,7 +51,7 @@ describe("GitHub data", () => {
   test("parseCalendar maps levels and rejects missing data", () => {
     const parsed = parseCalendar({
       data: {
-        user: {
+        repositoryOwner: {
           contributionsCollection: {
             contributionCalendar: {
               totalContributions: 5,
@@ -62,7 +62,7 @@ describe("GitHub data", () => {
       },
     });
     expect(parsed).toEqual({ total: 5, weeks: [[{ date: "2026-12-01", count: 5, level: 4 }]] });
-    expect(() => parseCalendar({ data: { user: null } })).toThrow();
+    expect(() => parseCalendar({ data: { repositoryOwner: null } })).toThrow();
   });
 
   test("offline with no cache yields no data instead of failing", async () => {

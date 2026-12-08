@@ -74,7 +74,7 @@ export function skillUrl(name: string, login: string, isLanguage: boolean): stri
 
 /** Fill `{token}` placeholders; null when a token has no data, so the stat is hidden. */
 export function fillStat(value: string, cfg: Config, gh: GithubData | null): string | null {
-  const s = gh ? streaks(gh.weeks) : null;
+  const s = gh?.weeks.length ? streaks(gh.weeks) : null;
   const values: Record<string, number | null> = {
     contributions: gh?.totalContributions ?? null,
     longestStreak: s?.longest ?? null,

@@ -18,13 +18,15 @@ describe("organization logins", () => {
 
   test("the query looks up any repository owner, asking for user-only fields on users", () => {
     const q = buildQuery([]);
-    expect(q).toContain("repositoryOwner(login:$login)");
+    expect(q).toContain("repositoryOwner(login:$login){__typename");
     expect(q).not.toMatch(/\buser\(login/);
     expect(q).toMatch(/\.\.\. on User\s*\{[^]*followers[^]*contributionsCollection/);
   });
 
   test("parseCalendar returns null for an owner without a calendar and throws when there's no owner", () => {
-    expect(parseCalendar({ data: { repositoryOwner: { avatarUrl: "x" } } })).toBeNull();
+    expect(parseCalendar({ data: { repositoryOwner: { __typename: "Organization", avatarUrl: "x" } } })).toBeNull();
+    // A user without a calendar is an incomplete response, so the last good cache is kept.
+    expect(() => parseCalendar({ data: { repositoryOwner: { __typename: "User", avatarUrl: "x" } } })).toThrow();
     expect(() => parseCalendar({ data: { repositoryOwner: null } })).toThrow();
   });
 
@@ -32,7 +34,7 @@ describe("organization logins", () => {
     globalThis.fetch = (async (url: string | URL | Request) => {
       if (String(url).includes("graphql")) {
         return Response.json({
-          data: { repositoryOwner: { avatarUrl: "https://avatars.example/o.png", repositories: { totalCount: 3 } } },
+          data: { repositoryOwner: { __typename: "Organization", avatarUrl: "https://avatars.example/o.png", repositories: { totalCount: 3 } } },
         });
       }
       return new Response(new Uint8Array([1, 2]), { headers: { "content-type": "image/png" } });

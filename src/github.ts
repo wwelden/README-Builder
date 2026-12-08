@@ -18,7 +18,7 @@ export function buildQuery(repos: string[]): string {
     return `r${i}: repository(owner:${JSON.stringify(owner)}, name:${JSON.stringify(name)}){${REPO_FIELDS}}`;
   });
   // repositoryOwner resolves users and organizations; only users have followers and a calendar.
-  return `query($login:String!){repositoryOwner(login:$login){avatarUrl(size:240) repositories(privacy:PUBLIC){totalCount}
+  return `query($login:String!){repositoryOwner(login:$login){__typename avatarUrl(size:240) repositories(privacy:PUBLIC){totalCount}
 ... on User{followers{totalCount} contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount contributionLevel}}}}}}
 ${repoParts.join("\n")}}`;
 }
@@ -44,7 +44,11 @@ export function parseCalendar(raw: unknown): { total: number; weeks: Contributio
   const owner = (raw as any)?.data?.repositoryOwner;
   if (!owner) throw new Error("GitHub response had no repository owner");
   const cal = owner.contributionsCollection?.contributionCalendar;
-  if (!cal) return null;
+  if (!cal) {
+    // A user always has one; without it the response is incomplete and the cache should win.
+    if (owner.__typename === "User") throw new Error("GitHub response had no contribution calendar");
+    return null;
+  }
   if (!Array.isArray(cal.weeks)) throw new Error("GitHub response had a malformed contribution calendar");
   const weeks: ContributionDay[][] = cal.weeks.map((w: any) =>
     (w.contributionDays ?? []).map((d: any) => ({

@@ -98,8 +98,9 @@ README from `profile/README.md` in its `.github` repo, so build into that folder
 images there:
 
 ```sh
+ORG=your-org
 bun src/cli.ts build --config profile/profile.yaml --out profile \
-  --asset-base https://raw.githubusercontent.com/<org>/.github/main/profile/assets/
+  --asset-base "https://raw.githubusercontent.com/$ORG/.github/main/profile/assets/"
 ```
 
 ## GitHub data

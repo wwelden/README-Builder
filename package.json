@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "verify": "bun run typecheck && bun run test && bun run build:offline --strict && bun src/cli.ts schema | diff - schema/profile.schema.json",
     "build": "bun src/cli.ts build --config examples/wwelden/profile.yaml --out dist --preview",
     "build:offline": "bun src/cli.ts build --config examples/wwelden/profile.yaml --out dist --preview --offline",
     "check": "bun src/cli.ts check --config examples/wwelden/profile.yaml",

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { addVisitors, isSigning, isValidLogin, readVisitors, signUrl, syncGuestbook } from "../src/guestbook";
+import { addVisitors, fetchAvatars, isSigning, isValidLogin, readVisitors, signUrl, syncGuestbook } from "../src/guestbook";
 import { guestbook } from "../src/sections/guestbook";
 import { themes } from "../src/theme";
 
@@ -166,5 +166,25 @@ describe("guestbook section", () => {
     expect(svg).not.toContain("@user24");
     expect(svg).toContain("30 VISITORS HAVE SIGNED");
     expect(svg).not.toContain("<image");
+  });
+});
+
+describe("fetchAvatars", () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  test("embeds image avatars and skips failed, non-image and erroring fetches", async () => {
+    globalThis.fetch = mock(async (url: string | URL | Request) => {
+      const login = /github\.com\/([^.]+)\.png/.exec(String(url))?.[1];
+      if (login === "Alice") return new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/png; charset=binary" } });
+      if (login === "html") return new Response("<html>", { headers: { "content-type": "text/html" } });
+      if (login === "gone") return new Response("", { status: 404, headers: { "content-type": "image/png" } });
+      throw new Error("network down");
+    }) as unknown as typeof fetch;
+    const at = "2026-12-01T00:00:00Z";
+    const avatars = await fetchAvatars(["Alice", "html", "gone", "offline"].map((login) => ({ login, at })));
+    expect(avatars).toEqual({ alice: "data:image/png;base64,AQID" });
   });
 });

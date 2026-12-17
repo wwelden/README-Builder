@@ -157,15 +157,21 @@ export async function fetchAvatars(visitors: Visitor[]): Promise<Record<string, 
   const out: Record<string, string> = {};
   await Promise.all(
     visitors.map(async (v) => {
-      try {
-        const res = await fetch(`https://github.com/${v.login}.png?size=64`, { signal: AbortSignal.timeout(10_000) });
-        const type = res.headers.get("content-type")?.split(";")[0] ?? "";
-        if (!res.ok || !type.startsWith("image/")) return;
-        out[v.login.toLowerCase()] = `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;
-      } catch {
-        // Fall back to an initial in the SVG.
-      }
+      const uri = await avatarDataUri(v.login);
+      if (uri) out[v.login.toLowerCase()] = uri;
     }),
   );
   return out;
+}
+
+/** One avatar as a data URI, or null when it can't be fetched or isn't an image: the SVG then shows an initial. */
+async function avatarDataUri(login: string): Promise<string | null> {
+  try {
+    const res = await fetch(`https://github.com/${login}.png?size=64`, { signal: AbortSignal.timeout(10_000) });
+    const type = res.headers.get("content-type")?.split(";")[0] ?? "";
+    if (!res.ok || !type.startsWith("image/")) return null;
+    return `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;
+  } catch {
+    return null;
+  }
 }

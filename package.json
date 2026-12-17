@@ -3,18 +3,26 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "verify": "bun run typecheck && bun run test && bun run build:offline --strict && bun src/cli.ts schema | diff - schema/profile.schema.json",
+    "check": "bun run typecheck && bun run lint && bun run test",
+    "verify": "bun run check && bun run build:offline --strict && bun src/cli.ts schema | diff - schema/profile.schema.json",
     "build": "bun src/cli.ts build --config examples/wwelden/profile.yaml --out dist --preview",
     "build:offline": "bun src/cli.ts build --config examples/wwelden/profile.yaml --out dist --preview --offline",
-    "check": "bun src/cli.ts check --config examples/wwelden/profile.yaml",
+    "check:config": "bun src/cli.ts check --config examples/wwelden/profile.yaml",
     "preview": "bun run build && open dist/preview.html",
     "schema": "bun src/cli.ts schema > schema/profile.schema.json",
     "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
   },
   "devDependencies": {
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@types/bun": "latest",
-    "typescript": "^5.6.0"
+    "@typescript-eslint/utils": "^8.76.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react": "^7.37.5",
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.76.0"
   },
   "dependencies": {
     "zod": "^4.6.7"

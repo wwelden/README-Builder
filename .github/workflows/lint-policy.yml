@@ -1,0 +1,51 @@
+# Managed in skillet/scripts/lint-policy. Only run the policy from the trusted base.
+name: Lint policy
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+      - name: Check lint policy without checking out or executing PR code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          status() {
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f context='lint-policy' -f state="$1" \
+              -f description="$2" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
+          }
+          status pending 'Checking changes to lint enforcement'
+          git fetch --no-tags origin "refs/pull/$PR/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          result=0
+          python3 -I .github/lint-policy/check.py "$BASE" "$HEAD_SHA" || result=$?
+          if [ "$result" = 3 ]; then
+            # A maintainer reviews this exact revision, comments, then reruns the job.
+            if ! gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+                | jq -se --arg approval "/approve-lint $HEAD_SHA" 'any(.[][]; .user.login == "wwelden" and .body == $approval)' >/dev/null; then
+              echo "After review, @wwelden can comment /approve-lint $HEAD_SHA and rerun this job."
+              status failure 'Lint policy changes require review of this commit'
+              exit 1
+            fi
+          elif [ "$result" != 0 ]; then
+            status error 'Lint policy check failed'
+            exit "$result"
+          fi
+          status success 'Lint policy verified'

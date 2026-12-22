@@ -1,15 +1,81 @@
 {
-  "src/github.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 8
+  "src/activity.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
     }
   },
-  "src/resolve.ts": {
+  "src/build.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
     "agents/no-prototype-lookup": {
       "count": 1
     }
   },
+  "src/cli.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    },
+    "agents/no-prototype-lookup": {
+      "count": 1
+    }
+  },
+  "src/config.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "src/github.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 8
+    },
+    "agents/no-prototype-lookup": {
+      "count": 1
+    }
+  },
+  "src/guestbook.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "agents/no-prototype-lookup": {
+      "count": 1
+    }
+  },
+  "src/readme.ts": {
+    "agents/no-prototype-lookup": {
+      "count": 1
+    }
+  },
+  "src/resolve.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "agents/no-prototype-lookup": {
+      "count": 2
+    }
+  },
+  "src/sections/guestbook.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "agents/no-prototype-lookup": {
+      "count": 2
+    }
+  },
+  "src/sections/hero.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "src/stats.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
   "src/svg.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
     "agents/no-prototype-lookup": {
       "count": 1
     }
@@ -19,14 +85,40 @@
       "count": 1
     }
   },
+  "test/activity.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
   "test/config.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
     }
   },
   "test/guestbook.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
+    },
+    "agents/no-double-assertion": {
+      "count": 5
+    }
+  },
+  "test/readme.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "test/sections.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 13
+    }
+  },
+  "test/stats.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
     }
   }
 }
